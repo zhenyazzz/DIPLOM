@@ -4,7 +4,7 @@ import com.portfolio.domain.api.project.ProjectQueryApi;
 import com.portfolio.domain.api.project.dto.ProjectCardResponse;
 import com.portfolio.domain.api.project.dto.ProjectListQuery;
 import com.portfolio.domain.api.project.dto.ProjectRegistryStatsResponse;
-import com.portfolio.domain.project.ProjectQueryService;
+import com.portfolio.domain.project.service.ProjectQueryService;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

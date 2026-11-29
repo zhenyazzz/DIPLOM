@@ -16,6 +16,9 @@ const ProjectsPage = lazy(() =>
 const FinancePage = lazy(() =>
   import("./pages/FinancePage").then((m) => ({ default: m.FinancePage })),
 );
+const ScoringPage = lazy(() =>
+  import("./pages/ScoringPage").then((m) => ({ default: m.ScoringPage })),
+);
 const ScenarioPage = lazy(() =>
   import("./pages/ScenarioPage").then((m) => ({ default: m.ScenarioPage })),
 );
@@ -56,6 +59,7 @@ export default function App() {
                 <Route element={<AppShell />}>
                   <Route path="/projects" element={<ProjectsPage />} />
                   <Route path="/finance" element={<FinancePage />} />
+                  <Route path="/scoring" element={<ScoringPage />} />
                   <Route path="/scenario" element={<ScenarioPage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
                   <Route path="/admin" element={<AdminOnly />} />

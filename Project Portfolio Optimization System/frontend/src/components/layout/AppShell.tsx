@@ -14,6 +14,7 @@ export function AppShell() {
   const links = [
     { to: "/projects", label: "Проекты" },
     { to: "/finance", label: "Финансы" },
+    { to: "/scoring", label: "Оценки" },
     { to: "/scenario", label: "Оптимизация" },
     { to: "/notifications", label: "Уведомления" },
     ...(user?.role === "ADMIN" ? [{ to: "/admin", label: "Админ" }] : []),

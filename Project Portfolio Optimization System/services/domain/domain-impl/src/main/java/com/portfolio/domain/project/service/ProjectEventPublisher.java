@@ -1,4 +1,4 @@
-package com.portfolio.domain.project;
+package com.portfolio.domain.project.service;
 
 import com.portfolio.domain.api.project.dto.ProjectCardResponse;
 

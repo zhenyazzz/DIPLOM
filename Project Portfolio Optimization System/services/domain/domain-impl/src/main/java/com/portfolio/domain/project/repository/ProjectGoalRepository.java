@@ -1,4 +1,4 @@
-package com.portfolio.domain.project;
+package com.portfolio.domain.project.repository;
 
 import com.portfolio.domain.project.entity.ProjectGoalEntity;
 import com.portfolio.domain.project.entity.ProjectGoalId;
