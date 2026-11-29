@@ -10,17 +10,14 @@ import com.portfolio.contracts.fts.FileMetadata;
 import com.portfolio.contracts.fts.FileTransferServiceGrpc;
 import com.portfolio.contracts.fts.UploadFileRequest;
 import java.util.concurrent.TimeUnit;
-import org.springframework.beans.factory.annotation.Qualifier;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class FileClient {
 
     private final FileTransferServiceGrpc.FileTransferServiceBlockingStub files;
-
-    public FileClient(@Qualifier("fts") io.grpc.ManagedChannel ftsChannel) {
-        this.files = FileTransferServiceGrpc.newBlockingStub(ftsChannel);
-    }
 
     public FileMetadata upload(
             String bucket, String originalName, String contentType, byte[] content, String ownerId) {

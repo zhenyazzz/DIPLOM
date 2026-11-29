@@ -1,5 +1,8 @@
 package com.portfolio.domain.grpc;
 
+import com.portfolio.contracts.calc.CalcServiceGrpc;
+import com.portfolio.contracts.finance.FinanceServiceGrpc;
+import com.portfolio.contracts.fts.FileTransferServiceGrpc;
 import com.portfolio.contracts.support.GrpcChannels;
 import com.portfolio.contracts.support.GrpcServerLifecycle;
 import io.grpc.ManagedChannel;
@@ -28,6 +31,23 @@ public class DomainGrpcConfig {
     @Qualifier("fts")
     ManagedChannel ftsChannel(DomainGrpcProperties properties) {
         return GrpcChannels.open(properties.fts());
+    }
+
+    @Bean
+    CalcServiceGrpc.CalcServiceBlockingStub calcStub(@Qualifier("calc") ManagedChannel calcChannel) {
+        return CalcServiceGrpc.newBlockingStub(calcChannel);
+    }
+
+    @Bean
+    FinanceServiceGrpc.FinanceServiceBlockingStub financeStub(
+            @Qualifier("finance") ManagedChannel financeChannel) {
+        return FinanceServiceGrpc.newBlockingStub(financeChannel);
+    }
+
+    @Bean
+    FileTransferServiceGrpc.FileTransferServiceBlockingStub fileStub(
+            @Qualifier("fts") ManagedChannel ftsChannel) {
+        return FileTransferServiceGrpc.newBlockingStub(ftsChannel);
     }
 
     @Bean

@@ -7,16 +7,14 @@ import com.portfolio.finance.snapshot.FinancialSnapshotEntity;
 import com.portfolio.finance.snapshot.PublishedSnapshotQuery;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class FinanceGrpcService extends FinanceServiceGrpc.FinanceServiceImplBase {
 
     private final PublishedSnapshotQuery snapshots;
-
-    public FinanceGrpcService(PublishedSnapshotQuery snapshots) {
-        this.snapshots = snapshots;
-    }
 
     @Override
     public void getPublishedSnapshot(

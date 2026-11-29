@@ -35,27 +35,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class ProjectCatalogGrpcService extends ProjectCatalogServiceGrpc.ProjectCatalogServiceImplBase {
 
     private final ProjectQueryService queries;
     private final ProjectLifecycleService lifecycle;
     private final DepartmentRepository departments;
     private final StrategicGoalRepository goals;
-
-    public ProjectCatalogGrpcService(
-            ProjectQueryService queries,
-            ProjectLifecycleService lifecycle,
-            DepartmentRepository departments,
-            StrategicGoalRepository goals) {
-        this.queries = queries;
-        this.lifecycle = lifecycle;
-        this.departments = departments;
-        this.goals = goals;
-    }
 
     @Override
     public void getProject(ProjectId request, StreamObserver<ProjectView> responseObserver) {

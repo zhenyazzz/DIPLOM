@@ -22,25 +22,21 @@ import com.portfolio.gateway.catalog.model.ProjectStatus;
 import com.portfolio.gateway.catalog.model.StatusCount;
 import com.portfolio.gateway.catalog.model.StrategicGoalCard;
 import com.portfolio.gateway.catalog.port.DomainProjectCatalog;
-import io.grpc.ManagedChannel;
 import io.grpc.StatusRuntimeException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import org.springframework.beans.factory.annotation.Qualifier;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
 @Profile("!test")
+@RequiredArgsConstructor
 public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
 
     private final ProjectCatalogServiceGrpc.ProjectCatalogServiceBlockingStub catalog;
-
-    public GrpcDomainProjectCatalog(@Qualifier("domain") ManagedChannel domainChannel) {
-        this.catalog = ProjectCatalogServiceGrpc.newBlockingStub(domainChannel);
-    }
 
     @Override
     public Optional<ProjectSnapshot> findById(UUID id) {

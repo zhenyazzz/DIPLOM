@@ -5,21 +5,16 @@ import com.portfolio.contracts.fts.FileMetadata;
 import com.portfolio.contracts.fts.FileTransferServiceGrpc;
 import io.grpc.Status;
 import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class PublishedSnapshotQuery {
 
     private final FinancialSnapshotRepository snapshots;
     private final FileTransferServiceGrpc.FileTransferServiceBlockingStub files;
-
-    public PublishedSnapshotQuery(
-            FinancialSnapshotRepository snapshots,
-            FileTransferServiceGrpc.FileTransferServiceBlockingStub files) {
-        this.snapshots = snapshots;
-        this.files = files;
-    }
 
     @Transactional(readOnly = true)
     public FinancialSnapshotEntity latestVerified() {

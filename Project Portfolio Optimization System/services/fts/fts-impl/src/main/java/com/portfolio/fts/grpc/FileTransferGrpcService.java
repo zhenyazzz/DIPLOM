@@ -19,16 +19,14 @@ import io.grpc.stub.StreamObserver;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class FileTransferGrpcService extends FileTransferServiceGrpc.FileTransferServiceImplBase {
 
     private final FileService files;
-
-    public FileTransferGrpcService(FileService files) {
-        this.files = files;
-    }
 
     @Override
     public void upload(UploadFileRequest request, StreamObserver<FileMetadata> responseObserver) {

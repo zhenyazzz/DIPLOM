@@ -13,21 +13,16 @@ import com.portfolio.identity.identity.UserRepository;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class IdentityGrpcService extends IdentityServiceGrpc.IdentityServiceImplBase {
 
     private final UserRepository users;
     private final AccessSessionService sessions;
     private final AccessTokenVerifier tokens;
-
-    public IdentityGrpcService(
-            UserRepository users, AccessSessionService sessions, AccessTokenVerifier tokens) {
-        this.users = users;
-        this.sessions = sessions;
-        this.tokens = tokens;
-    }
 
     @Override
     public void getParticipant(ParticipantId request, StreamObserver<Participant> responseObserver) {
