@@ -1,9 +1,10 @@
-package com.portfolio.notify.inbox;
+package com.portfolio.notify.service.impl;
 
 import com.portfolio.common.security.context.SecuritySupport;
-import com.portfolio.notify.api.NotificationResponse;
+import com.portfolio.notify.entity.NotificationEntity;
+import com.portfolio.notify.repository.NotificationRepository;
+import com.portfolio.notify.service.NotificationCommandService;
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -13,19 +14,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
-public class NotificationService {
+public class NotificationCommandServiceImpl implements NotificationCommandService {
 
     private final NotificationRepository notifications;
     private final SecuritySupport security;
 
-    @Transactional(readOnly = true)
-    public List<NotificationResponse> listMine() {
-        UUID userId = security.requireUserId();
-        return notifications.findByUserIdOrderByCreatedAtDesc(userId).stream()
-                .map(this::toResponse)
-                .toList();
-    }
-
+    @Override
     @Transactional
     public void markRead(UUID id) {
         UUID userId = security.requireUserId();
@@ -39,18 +33,5 @@ public class NotificationService {
             notification.setReadAt(Instant.now());
             notifications.save(notification);
         }
-    }
-
-    private NotificationResponse toResponse(NotificationEntity entity) {
-        return new NotificationResponse(
-                entity.getId(),
-                entity.getChannel(),
-                entity.getTitle(),
-                entity.getBody(),
-                entity.getEventType(),
-                entity.getRelatedEntityType(),
-                entity.getRelatedEntityId(),
-                entity.getReadAt(),
-                entity.getCreatedAt());
     }
 }

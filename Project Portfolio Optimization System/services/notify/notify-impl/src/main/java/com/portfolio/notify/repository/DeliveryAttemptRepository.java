@@ -1,5 +1,6 @@
-package com.portfolio.notify.inbox;
+package com.portfolio.notify.repository;
 
+import com.portfolio.notify.entity.DeliveryAttemptEntity;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 

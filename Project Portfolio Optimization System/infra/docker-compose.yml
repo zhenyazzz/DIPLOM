@@ -173,13 +173,22 @@ services:
         condition: service_healthy
       kafka:
         condition: service_started
+      identity:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
       SPRING_DATASOURCE_USERNAME: portfolio
       SPRING_DATASOURCE_PASSWORD: portfolio
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
-      NOTIFY_EMAIL_MODE: stub
       KAFKA_BOOTSTRAP: kafka:29092
+      IDENTITY_GRPC: identity:9080
+      NOTIFY_EMAIL_MODE: ${NOTIFY_EMAIL_MODE:-stub}
+      NOTIFY_MAIL_HOST: ${NOTIFY_MAIL_HOST:-smtp.gmail.com}
+      NOTIFY_MAIL_PORT: ${NOTIFY_MAIL_PORT:-587}
+      NOTIFY_MAIL_USERNAME: ${NOTIFY_MAIL_USERNAME:-}
+      NOTIFY_MAIL_PASSWORD: ${NOTIFY_MAIL_PASSWORD:-}
+      NOTIFY_MAIL_FROM: ${NOTIFY_MAIL_FROM:-}
+      NOTIFY_MAIL_OVERRIDE_TO: ${NOTIFY_MAIL_OVERRIDE_TO:-}
 
   fts:
     profiles: [apps]

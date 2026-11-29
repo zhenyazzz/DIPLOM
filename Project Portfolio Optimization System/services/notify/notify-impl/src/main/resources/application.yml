@@ -33,8 +33,16 @@ spring:
     listener:
       missing-topics-fatal: false
   mail:
-    host: ${NOTIFY_MAIL_HOST:localhost}
-    port: ${NOTIFY_MAIL_PORT:25}
+    host: ${NOTIFY_MAIL_HOST:smtp.gmail.com}
+    port: ${NOTIFY_MAIL_PORT:587}
+    username: ${NOTIFY_MAIL_USERNAME:}
+    password: ${NOTIFY_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 portfolio:
   security:
@@ -42,8 +50,12 @@ portfolio:
       secret: ${CORE_JWT_SECRET:}
     permit-all:
       - GET:/actuator/health
+      - GET:/ws/**
 
 notify:
+  identity-grpc: ${IDENTITY_GRPC:localhost:9080}
   email:
     mode: ${NOTIFY_EMAIL_MODE:stub}
+    from: ${NOTIFY_MAIL_FROM:${NOTIFY_MAIL_USERNAME:}}
+    override-to: ${NOTIFY_MAIL_OVERRIDE_TO:}
   internal-api-key: ${INTERNAL_API_KEY:}

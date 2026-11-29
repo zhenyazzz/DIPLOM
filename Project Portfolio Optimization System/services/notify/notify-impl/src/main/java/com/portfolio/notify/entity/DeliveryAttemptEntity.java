@@ -1,4 +1,4 @@
-package com.portfolio.notify.inbox;
+package com.portfolio.notify.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -34,4 +34,10 @@ public class DeliveryAttemptEntity {
 
     @Column(name = "attempted_at", nullable = false)
     private Instant attemptedAt;
+
+    @Column(name = "error_code", length = 80)
+    private String errorCode;
+
+    @Column(name = "error_message")
+    private String errorMessage;
 }

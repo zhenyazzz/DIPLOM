@@ -7,7 +7,7 @@
 - [x] **1. Scoring (domain)** — критерии, модели, оценки → `CalcClient` SAW → сохранить баллы
 - [x] **2. Finance** — импорт CSV через FTS → parse → cash flows → NPV → publish snapshot (+ Kafka уже есть)
 - [ ] **3. Portfolio runs (domain)** — сценарий → run → `CalcClient` optimize → run_items / STALE
-- [x] **4. Notify** — REST уведомлений (+ WS по возможности); сейчас только Kafka inbox
+- [x] **4. Notify** — REST list/read, WebSocket push, email (`stub` или SMTP через `NOTIFY_EMAIL_MODE`)
 - [x] **5. Frontend** — убрать mock: login / projects / scenario через gateway (GraphQL/REST)
 
 ## Документы / сдача (до 14.12.2026)
