@@ -33,7 +33,7 @@ export const currentUser = {
     { label: "Сценарии", value: "47", hint: "за 12 мес." },
     { label: "Утверждено", value: "18", hint: "портфелей" },
     { label: "Средний SAW", value: "0.81", hint: "отбор" },
-    { label: "Бюджет", value: "₽2.4 млрд", hint: "под контролем" },
+    { label: "Бюджет", value: "2,4 млрд Br", hint: "под контролем" },
   ],
   competences: [
     {

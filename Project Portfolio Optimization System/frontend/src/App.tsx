@@ -1,8 +1,11 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./auth/AuthContext";
+import { RequireAuth } from "./auth/RequireAuth";
 import { AppShell } from "./components/layout/AppShell";
 import { CustomCursor } from "./components/cursor/CustomCursor";
 import { ThemeProvider } from "./theme/ThemeProvider";
+import { useAuth } from "./auth/AuthContext";
 
 const LoginPage = lazy(() =>
   import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })),
@@ -10,8 +13,17 @@ const LoginPage = lazy(() =>
 const ProjectsPage = lazy(() =>
   import("./pages/ProjectsPage").then((m) => ({ default: m.ProjectsPage })),
 );
+const FinancePage = lazy(() =>
+  import("./pages/FinancePage").then((m) => ({ default: m.FinancePage })),
+);
 const ScenarioPage = lazy(() =>
   import("./pages/ScenarioPage").then((m) => ({ default: m.ScenarioPage })),
+);
+const NotificationsPage = lazy(() =>
+  import("./pages/NotificationsPage").then((m) => ({ default: m.NotificationsPage })),
+);
+const AdminPage = lazy(() =>
+  import("./pages/AdminPage").then((m) => ({ default: m.AdminPage })),
 );
 const ProfilePage = lazy(() =>
   import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage })),
@@ -25,23 +37,36 @@ function Boot() {
   );
 }
 
+function AdminOnly() {
+  const { user } = useAuth();
+  if (user?.role !== "ADMIN") return <Navigate to="/projects" replace />;
+  return <AdminPage />;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
-      <BrowserRouter>
-        <CustomCursor />
-        <Suspense fallback={<Boot />}>
-          <Routes>
-            <Route path="/" element={<LoginPage />} />
-            <Route element={<AppShell />}>
-              <Route path="/projects" element={<ProjectsPage />} />
-              <Route path="/scenario" element={<ScenarioPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <CustomCursor />
+          <Suspense fallback={<Boot />}>
+            <Routes>
+              <Route path="/" element={<LoginPage />} />
+              <Route element={<RequireAuth />}>
+                <Route element={<AppShell />}>
+                  <Route path="/projects" element={<ProjectsPage />} />
+                  <Route path="/finance" element={<FinancePage />} />
+                  <Route path="/scenario" element={<ScenarioPage />} />
+                  <Route path="/notifications" element={<NotificationsPage />} />
+                  <Route path="/admin" element={<AdminOnly />} />
+                  <Route path="/profile" element={<ProfilePage />} />
+                </Route>
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

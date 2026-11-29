@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
+import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Input";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { PortfolioScene } from "../components/viz/PortfolioScene";
 import { portfolioProjects, type SimNode } from "../data/portfolio";
+import type { ApiError } from "../lib/api";
 import {
   easeOutExpo,
   fadeUp,
@@ -17,7 +19,11 @@ import {
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const { user, loading, login } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("admin@portfolio.local");
+  const [password, setPassword] = useState("Admin123!");
 
   const nodes = useMemo<SimNode[]>(
     () =>
@@ -29,11 +35,22 @@ export function LoginPage() {
     [],
   );
 
+  if (!loading && user) {
+    return <Navigate to="/projects" replace />;
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    navigate("/scenario");
+    setBusy(true);
+    setError(null);
+    try {
+      await login(email, password);
+      navigate("/projects");
+    } catch (err) {
+      setError((err as ApiError).detail ?? "Неверный email или пароль");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -66,11 +83,7 @@ export function LoginPage() {
       </motion.div>
 
       <div className="relative z-10 mx-auto grid min-h-svh max-w-[1200px] items-center gap-12 px-5 py-16 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          animate="show"
-        >
+        <motion.div variants={staggerContainer} initial="hidden" animate="show">
           <motion.div variants={fadeUp} className="mb-8 flex items-center gap-3">
             <motion.span
               aria-hidden
@@ -93,12 +106,8 @@ export function LoginPage() {
           >
             Система оптимизации портфеля
           </motion.h1>
-          <motion.p
-            variants={fadeUp}
-            className="mt-6 max-w-md text-[16px] leading-relaxed text-dim"
-          >
-            Интерактивная пространственная модель инвестиционных проектов: бюджет, ценность и
-            зависимости — в одной симуляции.
+          <motion.p variants={fadeUp} className="mt-6 max-w-md text-[16px] leading-relaxed text-dim">
+            Реестр инициатив, импорт финансов, оптимизация и уведомления – в одном контуре.
           </motion.p>
         </motion.div>
 
@@ -112,29 +121,38 @@ export function LoginPage() {
           <p className="text-[12px] font-medium text-mute">Access</p>
           <h2 className="mt-2 font-display text-[1.75rem] text-paper">Вход</h2>
           <p className="mt-2 text-[14px] text-mute">
-            Демо без backend — любые данные откроют интерфейс.
+            Через identity: JWT и активная сессия в Redis.
           </p>
 
-          <motion.div
-            className="mt-6 grid gap-4"
-            variants={staggerContainer}
-            initial="hidden"
-            animate="show"
-          >
+          <motion.div className="mt-6 grid gap-4" variants={staggerContainer} initial="hidden" animate="show">
             <motion.div variants={fadeUp}>
               <Field label="Email" htmlFor="email">
-                <Input id="email" type="email" defaultValue="analyst@enterprise.local" required />
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
               </Field>
             </motion.div>
             <motion.div variants={fadeUp}>
               <Field label="Пароль" htmlFor="password">
-                <Input id="password" type="password" defaultValue="password" required />
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
               </Field>
             </motion.div>
           </motion.div>
 
-          <Button type="submit" className="mt-6 w-full" disabled={loading} data-cursor-label="Войти">
-            {loading ? (
+          {error && <p className="mt-3 text-[13px] text-reject">{error}</p>}
+
+          <Button type="submit" className="mt-6 w-full" disabled={busy} data-cursor-label="Войти">
+            {busy ? (
               <>
                 <LoaderCircle className="animate-spin" size={14} />
                 Вход…

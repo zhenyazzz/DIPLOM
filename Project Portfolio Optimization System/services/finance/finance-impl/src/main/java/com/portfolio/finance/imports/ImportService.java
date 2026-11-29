@@ -1,0 +1,387 @@
+package com.portfolio.finance.imports;
+
+import com.portfolio.common.security.context.SecuritySupport;
+import com.portfolio.contracts.fts.FileContent;
+import com.portfolio.contracts.fts.FileMetadata;
+import com.portfolio.finance.api.dto.CashFlowResponse;
+import com.portfolio.finance.api.dto.ImportErrorResponse;
+import com.portfolio.finance.api.dto.ImportSessionResponse;
+import com.portfolio.finance.api.dto.ProjectCashFlowResponse;
+import com.portfolio.finance.api.dto.PublishImportRequest;
+import com.portfolio.finance.api.dto.SnapshotResponse;
+import com.portfolio.finance.error.FinanceException;
+import com.portfolio.finance.integration.FtsFileClient;
+import com.portfolio.finance.messaging.FinanceEventPublisher;
+import com.portfolio.finance.messaging.FinancialSnapshotPublished;
+import com.portfolio.finance.npv.NpvCalculator;
+import com.portfolio.finance.parse.CashFlowCsvParser;
+import com.portfolio.finance.parse.ParseResult;
+import com.portfolio.finance.parse.ParsedCashFlow;
+import com.portfolio.finance.parse.RowError;
+import com.portfolio.finance.snapshot.CashFlowEntity;
+import com.portfolio.finance.snapshot.CashFlowRepository;
+import com.portfolio.finance.snapshot.FinancialSnapshotEntity;
+import com.portfolio.finance.snapshot.FinancialSnapshotRepository;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
+
+@Service
+@RequiredArgsConstructor
+public class ImportService {
+
+    private static final String IMPORTS_BUCKET = "IMPORTS";
+
+    private final FtsFileClient files;
+    private final ImportSessionRepository sessions;
+    private final ImportErrorRepository importErrors;
+    private final FinancialSnapshotRepository snapshots;
+    private final CashFlowRepository cashFlows;
+    private final SecuritySupport security;
+    private final FinanceEventPublisher events;
+    private final CashFlowCsvParser parser;
+    private final NpvCalculator npv;
+
+    @Transactional(readOnly = true)
+    public List<ImportSessionResponse> list() {
+        List<ImportSessionEntity> found = sessions.findAllByOrderByCreatedAtDesc();
+        return toSessions(found);
+    }
+
+    @Transactional(readOnly = true)
+    public ImportSessionResponse get(UUID id) {
+        ImportSessionEntity session = sessions
+                .findById(id)
+                .orElseThrow(() -> FinanceException.importNotFound(id));
+        return toSessions(List.of(session)).getFirst();
+    }
+
+    @Transactional
+    public ImportSessionResponse create(MultipartFile file, UUID budgetPeriodId) {
+        UUID userId = security.requireUserId();
+        byte[] bytes = read(file);
+        if (bytes.length == 0) {
+            throw FinanceException.emptyFile();
+        }
+        String contentType = contentType(file);
+        if (!"text/csv".equals(contentType) && !"application/csv".equals(contentType)) {
+            throw FinanceException.unsupportedMedia(contentType);
+        }
+        FileMetadata stored = files.upload(IMPORTS_BUCKET, fileName(file), "text/csv", bytes, userId.toString());
+        ParseResult parsed = parser.parse(bytes);
+        Instant now = Instant.now();
+        ImportSessionEntity session = new ImportSessionEntity();
+        session.setId(UUID.randomUUID());
+        session.setFileId(UUID.fromString(stored.getId()));
+        session.setSha256(stored.getSha256());
+        session.setUploadedBy(userId);
+        session.setBudgetPeriodId(budgetPeriodId);
+        session.setCreatedAt(now);
+        session.setUpdatedAt(now);
+        session.setPublishedSnapshotId(null);
+        List<ImportErrorEntity> storedErrors = new ArrayList<>();
+        if (parsed.fatal() != null) {
+            session.setStatus(ImportStatus.FAILED);
+            session.setRowCount(0);
+            session.setErrorCount(1);
+            storedErrors.add(errorEntity(session.getId(), parsed.fatal()));
+        } else {
+            session.setRowCount(parsed.dataRowCount());
+            session.setErrorCount(parsed.errors().size());
+            session.setStatus(parsed.errors().isEmpty()
+                    ? ImportStatus.READY_FOR_REVIEW
+                    : ImportStatus.COMPLETED_WITH_ERRORS);
+            for (RowError error : parsed.errors()) {
+                storedErrors.add(errorEntity(session.getId(), error));
+            }
+        }
+        sessions.save(session);
+        if (!storedErrors.isEmpty()) {
+            importErrors.saveAll(storedErrors);
+        }
+        if (!ImportStatus.READY_FOR_REVIEW.equals(session.getStatus())) {
+            String message = failureMessage(parsed);
+            UUID sessionId = session.getId();
+            afterCommit(() -> events.importFailed(userId, sessionId, message));
+        }
+        return toResponse(session, storedErrors);
+    }
+
+    @Transactional
+    public SnapshotResponse publish(UUID sessionId, PublishImportRequest request) {
+        UUID userId = security.requireUserId();
+        BigDecimal rate = normalizeRate(request.discountRate());
+        ImportSessionEntity session = sessions
+                .findForUpdate(sessionId)
+                .orElseThrow(() -> FinanceException.importNotFound(sessionId));
+        if (ImportStatus.PUBLISHED.equals(session.getStatus())) {
+            return toSnapshot(loadPublished(session));
+        }
+        if (!ImportStatus.READY_FOR_REVIEW.equals(session.getStatus())) {
+            throw FinanceException.notPublishable(session.getStatus());
+        }
+        byte[] bytes = downloadVerified(session);
+        ParseResult parsed = parser.parse(bytes);
+        if (parsed.failed() || parsed.rows().isEmpty()) {
+            throw FinanceException.notPublishable(session.getStatus());
+        }
+        Instant now = Instant.now();
+        FinancialSnapshotEntity snapshot = new FinancialSnapshotEntity();
+        snapshot.setId(UUID.randomUUID());
+        snapshot.setSourceSessionId(session.getId());
+        snapshot.setFileId(session.getFileId());
+        snapshot.setSha256(session.getSha256());
+        snapshot.setPublishedBy(userId);
+        snapshot.setPublishedAt(now);
+        snapshot.setDiscountRate(rate);
+        snapshot.setLabel(blankToNull(request.label()));
+        snapshots.save(snapshot);
+        List<CashFlowEntity> storedFlows = new ArrayList<>();
+        for (ParsedCashFlow row : parsed.rows()) {
+            CashFlowEntity flow = new CashFlowEntity();
+            flow.setId(UUID.randomUUID());
+            flow.setSnapshotId(snapshot.getId());
+            flow.setProjectId(row.projectId());
+            flow.setPeriodIndex(row.periodIndex());
+            flow.setAmount(row.amount());
+            storedFlows.add(flow);
+        }
+        cashFlows.saveAll(storedFlows);
+        session.setStatus(ImportStatus.PUBLISHED);
+        session.setPublishedSnapshotId(snapshot.getId());
+        session.setUpdatedAt(now);
+        sessions.save(session);
+        UUID snapshotId = snapshot.getId();
+        UUID fileId = snapshot.getFileId();
+        String sha256 = snapshot.getSha256();
+        Instant publishedAt = snapshot.getPublishedAt();
+        String label = snapshot.getLabel();
+        afterCommit(() -> events.snapshotPublished(
+                new FinancialSnapshotPublished(snapshotId, fileId, sha256, userId, publishedAt, label)));
+        return toSnapshot(snapshot, storedFlows);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SnapshotResponse> listSnapshots() {
+        List<FinancialSnapshotEntity> found = snapshots.findAllByOrderByPublishedAtDesc();
+        return toSnapshots(found);
+    }
+
+    @Transactional(readOnly = true)
+    public SnapshotResponse getSnapshot(UUID id) {
+        FinancialSnapshotEntity snapshot = snapshots
+                .findById(id)
+                .orElseThrow(() -> FinanceException.snapshotNotFound(id));
+        return toSnapshots(List.of(snapshot)).getFirst();
+    }
+
+    private FinancialSnapshotEntity loadPublished(ImportSessionEntity session) {
+        if (session.getPublishedSnapshotId() == null) {
+            throw FinanceException.snapshotNotFound(session.getId());
+        }
+        return snapshots
+                .findById(session.getPublishedSnapshotId())
+                .orElseThrow(() -> FinanceException.snapshotNotFound(session.getPublishedSnapshotId()));
+    }
+
+    private byte[] downloadVerified(ImportSessionEntity session) {
+        FileContent content = files.download(session.getFileId().toString());
+        String actual = content.getMetadata().getSha256();
+        if (actual == null || !actual.equalsIgnoreCase(session.getSha256())) {
+            throw FinanceException.fileMismatch();
+        }
+        return content.getContent().toByteArray();
+    }
+
+    private List<ImportSessionResponse> toSessions(List<ImportSessionEntity> found) {
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> ids = found.stream().map(ImportSessionEntity::getId).toList();
+        Map<UUID, List<ImportErrorEntity>> bySession = new LinkedHashMap<>();
+        for (ImportErrorEntity error : importErrors.findBySessionIdInOrderByRowNoAsc(ids)) {
+            bySession.computeIfAbsent(error.getSessionId(), ignored -> new ArrayList<>()).add(error);
+        }
+        return found.stream()
+                .map(session -> toResponse(session, bySession.getOrDefault(session.getId(), List.of())))
+                .toList();
+    }
+
+    private ImportSessionResponse toResponse(ImportSessionEntity session, List<ImportErrorEntity> errors) {
+        List<ImportErrorResponse> body = errors.stream()
+                .map(error -> new ImportErrorResponse(
+                        error.getId(), error.getRowNo(), error.getColumnName(), error.getCode(), error.getMessage()))
+                .toList();
+        return new ImportSessionResponse(
+                session.getId(),
+                session.getFileId(),
+                session.getSha256(),
+                session.getStatus(),
+                session.getUploadedBy(),
+                session.getBudgetPeriodId(),
+                session.getRowCount(),
+                session.getErrorCount(),
+                session.getPublishedSnapshotId(),
+                session.getCreatedAt(),
+                session.getUpdatedAt(),
+                body);
+    }
+
+    private SnapshotResponse toSnapshot(FinancialSnapshotEntity snapshot) {
+        List<CashFlowEntity> flows = cashFlows.findBySnapshotIdIn(List.of(snapshot.getId()));
+        return toSnapshot(snapshot, flows);
+    }
+
+    private List<SnapshotResponse> toSnapshots(List<FinancialSnapshotEntity> found) {
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> ids = found.stream().map(FinancialSnapshotEntity::getId).toList();
+        Map<UUID, List<CashFlowEntity>> bySnapshot = new LinkedHashMap<>();
+        for (CashFlowEntity flow : cashFlows.findBySnapshotIdIn(ids)) {
+            bySnapshot.computeIfAbsent(flow.getSnapshotId(), ignored -> new ArrayList<>()).add(flow);
+        }
+        return found.stream()
+                .map(snapshot -> toSnapshot(snapshot, bySnapshot.getOrDefault(snapshot.getId(), List.of())))
+                .toList();
+    }
+
+    private SnapshotResponse toSnapshot(FinancialSnapshotEntity snapshot, List<CashFlowEntity> flows) {
+        Map<UUID, List<CashFlowEntity>> byProject = new LinkedHashMap<>();
+        for (CashFlowEntity flow : flows) {
+            byProject.computeIfAbsent(flow.getProjectId(), ignored -> new ArrayList<>()).add(flow);
+        }
+        List<ProjectCashFlowResponse> projects = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO.setScale(4, RoundingMode.UNNECESSARY);
+        for (Map.Entry<UUID, List<CashFlowEntity>> entry : byProject.entrySet()) {
+            List<CashFlowEntity> projectFlows = entry.getValue().stream()
+                    .sorted(Comparator.comparingInt(CashFlowEntity::getPeriodIndex))
+                    .toList();
+            List<NpvCalculator.CashFlowPoint> points = projectFlows.stream()
+                    .map(flow -> new NpvCalculator.CashFlowPoint(flow.getPeriodIndex(), flow.getAmount()))
+                    .toList();
+            BigDecimal projectNpv = npv.npv(snapshot.getDiscountRate(), points);
+            total = total.add(projectNpv);
+            projects.add(new ProjectCashFlowResponse(
+                    entry.getKey(),
+                    projectNpv,
+                    projectFlows.stream()
+                            .map(flow -> new CashFlowResponse(flow.getPeriodIndex(), flow.getAmount()))
+                            .toList()));
+        }
+        projects.sort(Comparator.comparing(ProjectCashFlowResponse::projectId));
+        return new SnapshotResponse(
+                snapshot.getId(),
+                snapshot.getSourceSessionId(),
+                snapshot.getFileId(),
+                snapshot.getSha256(),
+                snapshot.getPublishedBy(),
+                snapshot.getPublishedAt(),
+                snapshot.getDiscountRate(),
+                snapshot.getLabel(),
+                total,
+                projects);
+    }
+
+    private static ImportErrorEntity errorEntity(UUID sessionId, RowError error) {
+        ImportErrorEntity entity = new ImportErrorEntity();
+        entity.setId(UUID.randomUUID());
+        entity.setSessionId(sessionId);
+        entity.setRowNo(error.rowNo());
+        entity.setColumnName(error.columnName());
+        entity.setCode(error.code());
+        entity.setMessage(error.message());
+        return entity;
+    }
+
+    private static String failureMessage(ParseResult parsed) {
+        if (parsed.fatal() != null) {
+            return parsed.fatal().message();
+        }
+        if (parsed.errors().isEmpty()) {
+            return "Импорт финансов не выполнен";
+        }
+        String first = parsed.errors().getFirst().message();
+        int extra = parsed.errors().size() - 1;
+        return extra > 0 ? first + " (+" + extra + ")" : first;
+    }
+
+    private static BigDecimal normalizeRate(BigDecimal rate) {
+        if (rate.compareTo(BigDecimal.ONE.negate()) <= 0) {
+            throw FinanceException.invalidDiscountRate();
+        }
+        BigDecimal normalized = rate.stripTrailingZeros();
+        if (normalized.scale() < 0) {
+            normalized = normalized.setScale(0);
+        }
+        if (normalized.scale() > 6) {
+            throw FinanceException.invalidDiscountRate();
+        }
+        return normalized.setScale(6);
+    }
+
+    private static byte[] read(MultipartFile file) {
+        try {
+            return file.getBytes();
+        } catch (IOException ex) {
+            throw FinanceException.uploadReadFailed();
+        }
+    }
+
+    private static String contentType(MultipartFile file) {
+        String raw = file.getContentType();
+        if (raw == null || raw.isBlank()) {
+            return fileName(file).toLowerCase(Locale.ROOT).endsWith(".csv") ? "text/csv" : "";
+        }
+        String type = raw.toLowerCase(Locale.ROOT).trim();
+        int separator = type.indexOf(';');
+        if (separator >= 0) {
+            type = type.substring(0, separator).trim();
+        }
+        return type;
+    }
+
+    private static String fileName(MultipartFile file) {
+        String name = file.getOriginalFilename();
+        if (name == null || name.isBlank()) {
+            return "import.csv";
+        }
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        String base = slash >= 0 ? name.substring(slash + 1) : name;
+        return base.isBlank() ? "import.csv" : base;
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.strip();
+    }
+
+    private static void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
+    }
+}
