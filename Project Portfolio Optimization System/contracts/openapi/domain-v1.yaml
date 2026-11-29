@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Domain API
-  version: 0.2.0
+  version: 0.3.0
   description: >
     Reference, projects, scoring data, scenarios, runs, approvals, reports, audit.
     Replaces transitional project-v1 / scoring-v1 / portfolio-v1.
@@ -232,31 +232,158 @@ paths:
   /api/v1/criteria:
     get:
       operationId: listCriteria
-      summary: List criteria
+      summary: List active criteria
       responses:
         '200':
-          description: OK
+          description: Active criteria
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CriterionResponse'
   /api/v1/scoring-models:
     get:
       operationId: listScoringModels
-      summary: List scoring models
+      summary: List scoring models with weights
       responses:
         '200':
-          description: OK
+          description: Scoring models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScoringModelResponse'
+  /api/v1/scoring-models/{id}:
+    get:
+      operationId: getScoringModel
+      summary: Get one scoring model with weights
+      parameters:
+        - $ref: '#/components/parameters/ScoringModelId'
+      responses:
+        '200':
+          description: Scoring model
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoringModelResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/assessments:
     get:
       operationId: listAssessments
-      summary: List assessments
+      summary: List assessments for a project and model
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdQuery'
+        - $ref: '#/components/parameters/ModelIdQuery'
       responses:
         '200':
-          description: OK
+          description: Assessments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssessmentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      operationId: upsertAssessment
+      summary: Upsert a draft expert assessment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertAssessmentRequest'
+      responses:
+        '200':
+          description: Draft assessment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/assessments/{id}/submit:
+    post:
+      operationId: submitAssessment
+      summary: Submit a draft assessment
+      parameters:
+        - $ref: '#/components/parameters/AssessmentId'
+      responses:
+        '200':
+          description: Submitted assessment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/scores:
     get:
       operationId: listScores
       summary: List project scores
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: modelId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: currentOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
-          description: OK
+          description: Project scores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectScoreResponse'
+  /api/v1/scores/calculate:
+    post:
+      operationId: calculateScores
+      summary: Calculate SAW scores and persist current rows
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalculateScoresRequest'
+      responses:
+        '200':
+          description: Current scores for complete projects, highest total first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectScoreResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          description: Calc was unreachable or returned a score that cannot be stored
   /api/v1/scenarios:
     get:
       operationId: listScenarios
@@ -405,6 +532,34 @@ components:
       required: false
       schema:
         type: string
+    ScoringModelId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AssessmentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ProjectIdQuery:
+      name: projectId
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ModelIdQuery:
+      name: modelId
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
     BadRequest:
       description: Validation error or illegal status transition
@@ -550,3 +705,196 @@ components:
           type: string
         totalRequestedBudget:
           type: number
+    CriterionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        valueType:
+          type: string
+        unit:
+          type: string
+          nullable: true
+        direction:
+          type: string
+          enum: [MAX, MIN]
+        source:
+          type: string
+        normalizationMethod:
+          type: string
+        mandatory:
+          type: boolean
+        minAllowed:
+          type: number
+          nullable: true
+        maxAllowed:
+          type: number
+          nullable: true
+        active:
+          type: boolean
+    ModelWeightResponse:
+      type: object
+      properties:
+        criterionId:
+          type: string
+          format: uuid
+        criterionCode:
+          type: string
+          nullable: true
+        criterionName:
+          type: string
+          nullable: true
+        direction:
+          type: string
+          nullable: true
+          enum: [MAX, MIN]
+        weight:
+          type: number
+        sortOrder:
+          type: integer
+        fixedMin:
+          type: number
+          nullable: true
+        fixedMax:
+          type: number
+          nullable: true
+    ScoringModelResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        versionNo:
+          type: integer
+        status:
+          type: string
+          enum: [DRAFT, ACTIVE, RETIRED]
+        method:
+          type: string
+        missingPolicy:
+          type: string
+          enum: [REJECT_PROJECT, NEUTRAL_VALUE]
+        createdBy:
+          type: string
+          format: uuid
+        activatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        weights:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelWeightResponse'
+    UpsertAssessmentRequest:
+      type: object
+      required: [projectId, modelId, criterionId, rawValue]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        criterionId:
+          type: string
+          format: uuid
+        rawValue:
+          type: number
+        comment:
+          type: string
+          nullable: true
+    AssessmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        criterionId:
+          type: string
+          format: uuid
+        expertId:
+          type: string
+          format: uuid
+        rawValue:
+          type: number
+        comment:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [DRAFT, SUBMITTED, ACCEPTED, REJECTED]
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+    CalculateScoresRequest:
+      type: object
+      required: [modelId]
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        projectIds:
+          type: array
+          nullable: true
+          items:
+            type: string
+            format: uuid
+    CriterionContributionResponse:
+      type: object
+      properties:
+        raw:
+          type: number
+        normalized:
+          type: number
+          nullable: true
+        weight:
+          type: number
+        contribution:
+          type: number
+    ProjectScoreResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        totalScore:
+          type: number
+        criterionContributions:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/CriterionContributionResponse'
+        inputFingerprint:
+          type: string
+        calculatedAt:
+          type: string
+          format: date-time
+        current:
+          type: boolean
