@@ -2,11 +2,14 @@ package com.portfolio.identity.identity;
 
 import com.portfolio.identity.api.identity.AdminUsersApi;
 import com.portfolio.identity.api.identity.ChangeRoleRequest;
+import com.portfolio.identity.api.identity.CreateUserRequest;
 import com.portfolio.identity.api.identity.SetBlockedRequest;
+import com.portfolio.identity.api.identity.UpdateUserRequest;
 import com.portfolio.identity.api.identity.UserResponse;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,6 +24,21 @@ public class AdminUsersController implements AdminUsersApi {
     @Override
     public ResponseEntity<List<UserResponse>> listUsers() {
         return ResponseEntity.ok(adminUserService.listUsers());
+    }
+
+    @Override
+    public ResponseEntity<UserResponse> getUser(UUID userId) {
+        return ResponseEntity.ok(adminUserService.getUser(userId));
+    }
+
+    @Override
+    public ResponseEntity<UserResponse> createUser(CreateUserRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminUserService.createUser(request));
+    }
+
+    @Override
+    public ResponseEntity<UserResponse> updateUser(UUID userId, UpdateUserRequest request) {
+        return ResponseEntity.ok(adminUserService.updateUser(userId, request));
     }
 
     @Override

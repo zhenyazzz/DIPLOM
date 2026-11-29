@@ -10,6 +10,7 @@ public final class PortfolioEvents {
     public static final String INITIATIVE_RETURNED = "INITIATIVE_RETURNED";
     public static final String INITIATIVE_REJECTED = "INITIATIVE_REJECTED";
     public static final String INITIATIVE_ARCHIVED = "INITIATIVE_ARCHIVED";
+    public static final String INITIATIVE_UNARCHIVED = "INITIATIVE_UNARCHIVED";
 
     public static final String IMPORT_PUBLISHED = "IMPORT_PUBLISHED";
     public static final String IMPORT_FAILED = "IMPORT_FAILED";

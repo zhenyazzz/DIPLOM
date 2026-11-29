@@ -21,4 +21,6 @@ public interface ProjectLifecycleService {
     ProjectCardResponse reject(UUID id, String reason);
 
     ProjectCardResponse archive(UUID id);
+
+    ProjectCardResponse unarchive(UUID id);
 }

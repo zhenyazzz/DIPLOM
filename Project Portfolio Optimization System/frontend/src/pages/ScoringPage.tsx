@@ -4,41 +4,32 @@ import { motion } from "motion/react";
 import { Button } from "../components/ui/Button";
 import { ScoreRanking, type RankedScore } from "../components/scoring/ScoreRanking";
 import { portfolioProjects } from "../data/portfolio";
+import { scoreProjectsSaw } from "../lib/saw";
 import { fadeUp, staggerContainer } from "../lib/motion";
 
 const DEMO_COUNT = 6;
 
-function demoScores(): RankedScore[] {
-  return portfolioProjects.slice(0, DEMO_COUNT).map((project) => ({
+function rankProjects(): RankedScore[] {
+  const slice = portfolioProjects.slice(0, DEMO_COUNT);
+  const saw = scoreProjectsSaw(slice);
+  return slice.map((project) => ({
     projectId: project.id,
     name: project.name,
     department: project.department,
-    totalScore: project.score,
+    totalScore: Math.round((saw.get(project.id) ?? 0) * 1000) / 1000,
   }));
 }
 
-function nextScores(rows: RankedScore[], tick: number): RankedScore[] {
-  return rows.map((row, index) => {
-    const base = portfolioProjects.find((project) => project.id === row.projectId)?.score ?? row.totalScore;
-    const wave = Math.sin(tick * 1.35 + index * 0.9) * 0.24;
-    const totalScore = Math.round(Math.min(0.98, Math.max(0.18, base + wave)) * 1000) / 1000;
-    return { ...row, totalScore };
-  });
-}
-
 export function ScoringPage() {
-  const initial = useMemo(() => demoScores(), []);
-  const [scores, setScores] = useState(initial);
+  const ranked = useMemo(() => rankProjects(), []);
+  const [scores, setScores] = useState(ranked);
   const [loading, setLoading] = useState(false);
-  const [tick, setTick] = useState(0);
 
   async function recalculate() {
     if (loading) return;
-    const nextTick = tick + 1;
     setLoading(true);
-    setTick(nextTick);
-    await new Promise((resolve) => window.setTimeout(resolve, 850));
-    setScores((current) => nextScores(current, nextTick));
+    await new Promise((resolve) => window.setTimeout(resolve, 450));
+    setScores(rankProjects());
     setLoading(false);
   }
 
@@ -54,7 +45,8 @@ export function ScoringPage() {
           <p className="meta mb-3">SAW · текущий расчёт</p>
           <h1 className="font-display text-4xl text-paper sm:text-5xl">Рейтинг проектов</h1>
           <p className="mt-2 max-w-xl text-[15px] text-mute">
-            Высота столбца – итоговый балл. После пересчёта столбцы меняют высоту и встают по новому totalScore.
+            Min-max нормализация и веса SAW_BASE (стратегия, NPV, риск↓, готовность). При тех же
+            оценках пересчёт даёт тот же totalScore.
           </p>
         </div>
         <Button onClick={recalculate} disabled={loading} data-cursor-label="Пересчитать">

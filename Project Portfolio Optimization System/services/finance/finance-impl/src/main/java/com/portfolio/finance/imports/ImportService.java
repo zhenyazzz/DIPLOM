@@ -10,6 +10,7 @@ import com.portfolio.finance.api.dto.ProjectCashFlowResponse;
 import com.portfolio.finance.api.dto.PublishImportRequest;
 import com.portfolio.finance.api.dto.SnapshotResponse;
 import com.portfolio.finance.error.FinanceException;
+import com.portfolio.finance.integration.DomainProjectLookup;
 import com.portfolio.finance.integration.FtsFileClient;
 import com.portfolio.finance.messaging.FinanceEventPublisher;
 import com.portfolio.finance.messaging.FinancialSnapshotPublished;
@@ -55,6 +56,7 @@ public class ImportService {
     private final FinanceEventPublisher events;
     private final CashFlowCsvParser parser;
     private final NpvCalculator npv;
+    private final DomainProjectLookup projectLookup;
 
     @Transactional(readOnly = true)
     public List<ImportSessionResponse> list() {
@@ -82,7 +84,7 @@ public class ImportService {
             throw FinanceException.unsupportedMedia(contentType);
         }
         FileMetadata stored = files.upload(IMPORTS_BUCKET, fileName(file), "text/csv", bytes, userId.toString());
-        ParseResult parsed = parser.parse(bytes);
+        ParseResult parsed = withResolvedProjects(parser.parse(bytes));
         Instant now = Instant.now();
         ImportSessionEntity session = new ImportSessionEntity();
         session.setId(UUID.randomUUID());
@@ -135,10 +137,12 @@ public class ImportService {
             throw FinanceException.notPublishable(session.getStatus());
         }
         byte[] bytes = downloadVerified(session);
-        ParseResult parsed = parser.parse(bytes);
-        if (parsed.failed() || parsed.rows().isEmpty()) {
+        ParseResult parsed = withResolvedProjects(parser.parse(bytes));
+        if (parsed.failed() || parsed.rows().isEmpty() || !parsed.errors().isEmpty()) {
             throw FinanceException.notPublishable(session.getStatus());
         }
+        Map<String, UUID> ids = projectLookup.resolveCodes(
+                parsed.rows().stream().map(ParsedCashFlow::projectCode).toList());
         Instant now = Instant.now();
         FinancialSnapshotEntity snapshot = new FinancialSnapshotEntity();
         snapshot.setId(UUID.randomUUID());
@@ -152,10 +156,14 @@ public class ImportService {
         snapshots.save(snapshot);
         List<CashFlowEntity> storedFlows = new ArrayList<>();
         for (ParsedCashFlow row : parsed.rows()) {
+            UUID projectId = ids.get(DomainProjectLookup.normalize(row.projectCode()));
+            if (projectId == null) {
+                throw FinanceException.notPublishable(session.getStatus());
+            }
             CashFlowEntity flow = new CashFlowEntity();
             flow.setId(UUID.randomUUID());
             flow.setSnapshotId(snapshot.getId());
-            flow.setProjectId(row.projectId());
+            flow.setProjectId(projectId);
             flow.setPeriodIndex(row.periodIndex());
             flow.setAmount(row.amount());
             storedFlows.add(flow);
@@ -295,6 +303,28 @@ public class ImportService {
                 snapshot.getLabel(),
                 total,
                 projects);
+    }
+
+    private ParseResult withResolvedProjects(ParseResult parsed) {
+        if (parsed.fatal() != null || parsed.rows().isEmpty()) {
+            return parsed;
+        }
+        Map<String, UUID> ids = projectLookup.resolveCodes(
+                parsed.rows().stream().map(ParsedCashFlow::projectCode).toList());
+        List<RowError> errors = new ArrayList<>(parsed.errors());
+        List<ParsedCashFlow> kept = new ArrayList<>();
+        for (ParsedCashFlow row : parsed.rows()) {
+            if (ids.containsKey(DomainProjectLookup.normalize(row.projectCode()))) {
+                kept.add(row);
+            } else {
+                errors.add(new RowError(
+                        row.rowNo(),
+                        "project_code",
+                        "UNKNOWN_PROJECT_CODE",
+                        "Unknown project code: " + row.projectCode()));
+            }
+        }
+        return ParseResult.parsed(parsed.dataRowCount(), kept, errors);
     }
 
     private static ImportErrorEntity errorEntity(UUID sessionId, RowError error) {

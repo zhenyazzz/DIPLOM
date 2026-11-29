@@ -104,6 +104,8 @@ type Mutation {
     rejectInitiative(id: ID!, reason: String): ProjectCard!
     """Архивировать инициативу, которая не идёт в портфель."""
     archiveInitiative(id: ID!): ProjectCard!
+    """Вернуть инициативу из архива в черновик."""
+    unarchiveInitiative(id: ID!): ProjectCard!
 }
 
 """Карточка инициативы для просмотра портфеля, а не строка таблицы projects."""

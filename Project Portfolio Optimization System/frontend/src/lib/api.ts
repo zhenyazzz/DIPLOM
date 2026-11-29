@@ -70,9 +70,10 @@ export async function graphql<T>(
   const body = await response.json();
   if (!response.ok || body.errors?.length) {
     const first = body.errors?.[0];
+    const code = first?.extensions?.code ?? first?.extensions?.errorType;
     throw {
       status: response.status || 400,
-      code: first?.extensions?.code,
+      code: typeof code === "string" ? code : undefined,
       detail: first?.message ?? "GraphQL error",
     } satisfies ApiError;
   }

@@ -53,10 +53,21 @@ public class PortfolioGraphqlErrors {
 
     @GraphQlExceptionHandler
     public GraphQLError invalid(CatalogValidationException ex) {
+        String raw = ex.getMessage() == null ? "" : ex.getMessage();
+        int colon = raw.indexOf(':');
+        String code = colon > 0 ? raw.substring(0, colon).trim() : "BAD_REQUEST";
+        String message = colon >= 0 ? raw.substring(colon + 1).trim() : raw;
+        if (message.isBlank()) {
+            message = "Request rejected";
+        }
+        if (code.isBlank() || !code.matches("[A-Z][A-Z0-9_]*")) {
+            code = "BAD_REQUEST";
+        }
+        ErrorType type = "INTERNAL_ERROR".equals(code) ? ErrorType.INTERNAL_ERROR : ErrorType.BAD_REQUEST;
         return GraphqlErrorBuilder.newError()
-                .message(ex.getMessage())
-                .errorType(ErrorType.BAD_REQUEST)
-                .extensions(Map.of("code", "BAD_REQUEST"))
+                .message(message)
+                .errorType(type)
+                .extensions(Map.of("code", code))
                 .build();
     }
 
@@ -67,6 +78,15 @@ public class PortfolioGraphqlErrors {
                 .message(ex.getMessage())
                 .errorType(type)
                 .extensions(Map.of("code", ex.getCode()))
+                .build();
+    }
+
+    @GraphQlExceptionHandler
+    public GraphQLError unexpected(Exception ex) {
+        return GraphqlErrorBuilder.newError()
+                .message("Unexpected server error")
+                .errorType(ErrorType.INTERNAL_ERROR)
+                .extensions(Map.of("code", "INTERNAL_ERROR"))
                 .build();
     }
 }

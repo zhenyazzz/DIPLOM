@@ -1,3 +1,5 @@
+import { scoreProjectsSaw } from "../lib/saw";
+
 export type ProjectStatus = "DRAFT" | "SUBMITTED" | "SCORED" | "SELECTED" | "REJECTED";
 
 export type SimStage =
@@ -15,10 +17,11 @@ export type PortfolioProject = {
   owner: string;
   budget: number;
   npv: number;
+  /** SAW totalScore (min-max + weights SAW_BASE) */
   score: number;
   dependsOn: string[];
   status: ProjectStatus;
-  /** criteria mock for SAW narrative */
+  /** Raw criteria for SAW: strategy/readiness MAX, risk MIN; NPV is separate */
   criteria: { strategy: number; risk: number; readiness: number };
 };
 
@@ -39,7 +42,7 @@ export type SimSnapshot = {
   scoreSum: number;
   selectedCount: number;
   evaluatedCount: number;
-  status: "STANDBY" | "RUNNING" | "PAUSED" | "OPTIMAL";
+  status: "STANDBY" | "RUNNING" | "PAUSED" | "OPTIMAL" | "APPROVED";
   events: { t: number; text: string }[];
 };
 
@@ -134,12 +137,11 @@ function seeded(i: number) {
 }
 
 function buildProjects(): PortfolioProject[] {
-  return NAMES.map((name, i) => {
+  const raw = NAMES.map((name, i) => {
     const r = seeded(i + 1);
     const r2 = seeded(i + 40);
     const r3 = seeded(i + 80);
     const budget = Math.round((0.6 + r * 5.8) * 1_000_000 / 10_000) * 10_000;
-    const score = Math.round((0.42 + r2 * 0.5) * 1000) / 1000;
     const npv = Math.round(budget * (0.08 + r3 * 0.28) / 1000) * 1000;
     const dept = DEPTS[i % DEPTS.length];
     const dependsOn: string[] = [];
@@ -159,7 +161,7 @@ function buildProjects(): PortfolioProject[] {
       owner: OWNERS[i % OWNERS.length],
       budget,
       npv,
-      score,
+      score: 0,
       dependsOn: uniq.slice(0, 2),
       status: "SCORED" as const,
       criteria: {
@@ -169,6 +171,11 @@ function buildProjects(): PortfolioProject[] {
       },
     };
   });
+  const saw = scoreProjectsSaw(raw);
+  return raw.map((project) => ({
+    ...project,
+    score: Math.round((saw.get(project.id) ?? 0) * 1000) / 1000,
+  }));
 }
 
 export const portfolioProjects: PortfolioProject[] = buildProjects();

@@ -19,6 +19,7 @@ service ProjectCatalogService {
   rpc ReturnForRevision(StatusReason) returns (ProjectView);
   rpc Reject(StatusReason) returns (ProjectView);
   rpc Archive(ProjectId) returns (ProjectView);
+  rpc Unarchive(ProjectId) returns (ProjectView);
 }
 
 message ProjectId {

@@ -174,11 +174,31 @@ class ProjectLifecycleServiceTest {
     }
 
     @Test
+    void unarchiveReturnsToDraft() {
+        ProjectEntity project = project(ProjectStatuses.ARCHIVED);
+        project.setArchivedAt(java.time.Instant.parse("2026-01-01T00:00:00Z"));
+        when(projects.findById(PROJECT_ID)).thenReturn(Optional.of(project));
+        when(projects.save(project)).thenReturn(project);
+        when(queries.get(PROJECT_ID)).thenReturn(card(ProjectStatuses.DRAFT));
+
+        service.unarchive(PROJECT_ID);
+
+        assertThat(project.getStatus()).isEqualTo(ProjectStatuses.DRAFT);
+        assertThat(project.getArchivedAt()).isNull();
+    }
+
+    @Test
     void registerCreatesDraftWithGoals() {
         when(projects.existsByCode("PRJ-NEW")).thenReturn(false);
         when(departments.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department()));
         when(strategicGoals.findAllById(Set.of(GOAL_ID))).thenReturn(List.of(goal()));
-        when(projects.save(any(ProjectEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(projects.save(any(ProjectEntity.class))).thenAnswer(invocation -> {
+            ProjectEntity entity = invocation.getArgument(0);
+            if (entity.getId() == null) {
+                entity.setId(UUID.randomUUID());
+            }
+            return entity;
+        });
         when(queries.get(any(UUID.class))).thenReturn(card(ProjectStatuses.DRAFT));
 
         RegisterProjectRequest request = new RegisterProjectRequest(

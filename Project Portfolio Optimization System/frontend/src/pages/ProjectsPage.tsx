@@ -4,7 +4,8 @@ import { motion } from "motion/react";
 import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Input";
-import { graphql, type ApiError } from "../lib/api";
+import { graphql } from "../lib/api";
+import { humanError } from "../lib/errors";
 import { PROJECT_STATUS_LABEL, money } from "../lib/status";
 import { fadeUp, staggerContainer } from "../lib/motion";
 import { cn } from "../lib/cn";
@@ -22,14 +23,14 @@ type ProjectCard = {
 };
 
 const LIST_QUERY = `
-  query Projects {
-    projects {
+  query Projects($filter: ProjectFilter) {
+    projects(filter: $filter) {
       id code title description status requestedBudget
       department { code name }
       goals { level goal { code name } }
       initiator { displayName }
     }
-    projectRegistryStats {
+    projectRegistryStats(filter: $filter) {
       totalCount
       totalRequestedBudget
       byStatus { status count }
@@ -45,8 +46,19 @@ const REGISTER = `
   }
 `;
 
+type RegistryView = "active" | "archive";
+
 type Action =
-  | { kind: "submitInitiative" | "startReview" | "completeEvaluation" | "approveForPortfolio" | "archiveInitiative"; id: string }
+  | {
+      kind:
+        | "submitInitiative"
+        | "startReview"
+        | "completeEvaluation"
+        | "approveForPortfolio"
+        | "archiveInitiative"
+        | "unarchiveInitiative";
+      id: string;
+    }
   | { kind: "returnForRevision" | "rejectInitiative"; id: string; reason?: string };
 
 export function ProjectsPage() {
@@ -56,6 +68,7 @@ export function ProjectsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<RegistryView>("active");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
     code: "",
@@ -73,16 +86,23 @@ export function ProjectsPage() {
   );
 
   const load = useCallback(async () => {
+    const filter =
+      view === "archive"
+        ? { status: "ARCHIVED", excludeArchived: false }
+        : { excludeArchived: true };
     const data = await graphql<{
       projects: ProjectCard[];
       projectRegistryStats: { totalCount: number; totalRequestedBudget: string };
-    }>(LIST_QUERY);
+    }>(LIST_QUERY, { filter });
     setProjects(data.projects);
     setStats(data.projectRegistryStats);
-  }, []);
+    setSelectedId((current) =>
+      current && data.projects.some((project) => project.id === current) ? current : null,
+    );
+  }, [view]);
 
   useEffect(() => {
-    load().catch((err: ApiError) => setError(err.detail ?? "Не удалось загрузить реестр"));
+    load().catch((err) => setError(humanError(err, "Не удалось загрузить реестр")));
   }, [load]);
 
   async function runAction(action: Action) {
@@ -99,7 +119,7 @@ export function ProjectsPage() {
       });
       await load();
     } catch (err) {
-      setError((err as ApiError).detail ?? "Операция отклонена");
+      setError(humanError(err, "Операция отклонена"));
     } finally {
       setBusy(false);
     }
@@ -125,7 +145,7 @@ export function ProjectsPage() {
       setForm({ ...form, code: "", title: "", description: "" });
       await load();
     } catch (err) {
-      setError((err as ApiError).detail ?? "Не удалось зарегистрировать инициативу");
+      setError(humanError(err, "Не удалось зарегистрировать инициативу"));
     } finally {
       setBusy(false);
     }
@@ -141,12 +161,34 @@ export function ProjectsPage() {
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
           <div>
             <p className="meta mb-3">Реестр</p>
-            <h1 className="font-display text-4xl text-paper sm:text-5xl">Проекты</h1>
+            <h1 className="font-display text-4xl text-paper sm:text-5xl">
+              {view === "archive" ? "Архив" : "Проекты"}
+            </h1>
             <p className="mt-2 text-[15px] text-mute">
               {stats ? `${stats.totalCount} инициатив · ${money(stats.totalRequestedBudget)}` : "Реестр инициатив"}
             </p>
+            <div className="mt-4 flex gap-2">
+              <Button
+                variant={view === "active" ? "primary" : "line"}
+                onClick={() => {
+                  setView("active");
+                  setShowForm(false);
+                }}
+              >
+                Активные
+              </Button>
+              <Button
+                variant={view === "archive" ? "primary" : "line"}
+                onClick={() => {
+                  setView("archive");
+                  setShowForm(false);
+                }}
+              >
+                Архив
+              </Button>
+            </div>
           </div>
-          {canRegister && (
+          {canRegister && view === "active" && (
             <Button onClick={() => setShowForm((v) => !v)}>
               <Plus size={14} />
               Новая инициатива
@@ -156,7 +198,7 @@ export function ProjectsPage() {
 
         {error && <p className="mb-4 text-[14px] text-reject">{error}</p>}
 
-        {showForm && (
+        {showForm && view === "active" && (
           <div className="mb-5 grid gap-3 rounded-lg border border-hairline bg-panel p-4 sm:grid-cols-2">
             <Field label="Код" htmlFor="code">
               <Input id="code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
@@ -321,7 +363,15 @@ export function ProjectsPage() {
                   disabled={busy}
                   onClick={() => runAction({ kind: "archiveInitiative", id: selected.id })}
                 >
-                  Архив
+                  В архив
+                </Button>
+              )}
+              {user?.role === "ADMIN" && selected.status === "ARCHIVED" && (
+                <Button
+                  disabled={busy}
+                  onClick={() => runAction({ kind: "unarchiveInitiative", id: selected.id })}
+                >
+                  Вернуть из архива
                 </Button>
               )}
             </div>

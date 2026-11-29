@@ -46,6 +46,7 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
             Set.of(ProjectStatuses.SUBMITTED, ProjectStatuses.UNDER_REVIEW, ProjectStatuses.EVALUATED);
     private static final Set<String> ARCHIVE_FROM =
             Set.of(ProjectStatuses.DRAFT, ProjectStatuses.REJECTED, ProjectStatuses.RETURNED_FOR_REVISION);
+    private static final Set<String> UNARCHIVE_FROM = Set.of(ProjectStatuses.ARCHIVED);
 
     private final ProjectRepository projects;
     private final ProjectGoalRepository goals;
@@ -70,9 +71,7 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
             throw badRequest("UNKNOWN_STRATEGIC_GOAL", "Strategic goal not found");
         }
 
-        UUID id = UUID.randomUUID();
         ProjectEntity project = new ProjectEntity();
-        project.setId(id);
         project.setCode(request.code().trim());
         project.setTitle(request.title().trim());
         project.setDescription(request.description());
@@ -80,7 +79,9 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
         project.setDepartment(department);
         project.setOwnerId(request.ownerId());
         project.setRequestedBudget(request.requestedBudget());
-        projects.save(project);
+        // id + @Version come from BaseEntity / JPA — do not assign id manually
+        project = projects.save(project);
+        UUID id = project.getId();
 
         List<ProjectGoalEntity> links = request.goals().stream()
                 .map(input -> {
@@ -137,6 +138,16 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
         ProjectCardResponse card =
                 transition(id, ARCHIVE_FROM, ProjectStatuses.ARCHIVED, project -> project.setArchivedAt(Instant.now()));
         publish(card, PortfolioEvents.INITIATIVE_ARCHIVED, null);
+        return card;
+    }
+
+    public ProjectCardResponse unarchive(UUID id) {
+        ProjectCardResponse card = transition(
+                id,
+                UNARCHIVE_FROM,
+                ProjectStatuses.DRAFT,
+                project -> project.setArchivedAt(null));
+        publish(card, PortfolioEvents.INITIATIVE_UNARCHIVED, null);
         return card;
     }
 

@@ -4,7 +4,8 @@ import { motion } from "motion/react";
 import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Input";
-import { api, graphql, type ApiError } from "../lib/api";
+import { api, graphql } from "../lib/api";
+import { humanError } from "../lib/errors";
 import { IMPORT_STATUS_LABEL, formatDiscountRate, money } from "../lib/status";
 import { fadeUp, staggerContainer } from "../lib/motion";
 
@@ -49,7 +50,9 @@ function snapshotTitle(snap: Snapshot, index: number): string {
 function errorLabel(code: string): string {
   switch (code) {
     case "INVALID_PROJECT_ID":
-      return "Неверный код проекта";
+    case "INVALID_PROJECT_CODE":
+    case "UNKNOWN_PROJECT_CODE":
+      return "Неизвестный код проекта";
     case "INVALID_PERIOD":
       return "Неверный период";
     case "INVALID_AMOUNT":
@@ -103,7 +106,7 @@ export function FinancePage() {
   }, []);
 
   useEffect(() => {
-    load().catch((err: ApiError) => setError(err.detail ?? "Не удалось загрузить финансы"));
+    load().catch((err) => setError(humanError(err, "Не удалось загрузить финансы")));
   }, [load]);
 
   async function onUpload(file: File | null) {
@@ -126,7 +129,7 @@ export function FinancePage() {
       }
       await load();
     } catch (err) {
-      setError((err as ApiError).detail ?? "Не удалось загрузить файл");
+      setError(humanError(err, "Не удалось загрузить файл"));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -148,7 +151,7 @@ export function FinancePage() {
       const refreshed = await api<ImportSession>(`/api/v1/finance/imports/${selected.id}`);
       setSelected(refreshed);
     } catch (err) {
-      setError((err as ApiError).detail ?? "Не удалось опубликовать снимок");
+      setError(humanError(err, "Не удалось опубликовать снимок"));
     } finally {
       setBusy(false);
     }
@@ -164,9 +167,9 @@ export function FinancePage() {
             <p className="meta mb-3">Денежные потоки</p>
             <h1 className="font-display text-4xl text-paper sm:text-5xl">Финансы</h1>
             <p className="mt-2 text-[15px] leading-relaxed text-mute">
-              Здесь загружают план денежных потоков по инициативам: сколько вкладываем и сколько
-              ожидаем получить по периодам. После проверки система считает чистую приведённую
-              стоимость и сохраняет неизменяемый финансовый снимок для портфеля.
+              CSV: <span className="text-paper">project_code, period_index, amount</span> — код
+              инициативы из реестра (например PRJ-PORTAL), период с 0 и сумма. После проверки
+              считается чистая приведённая стоимость и сохраняется снимок.
             </p>
           </div>
           {canWrite && (

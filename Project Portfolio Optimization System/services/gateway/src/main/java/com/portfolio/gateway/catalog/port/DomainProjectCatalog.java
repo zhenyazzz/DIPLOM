@@ -30,5 +30,7 @@ public interface DomainProjectCatalog {
 
     ProjectSnapshot archive(UUID id);
 
+    ProjectSnapshot unarchive(UUID id);
+
     ProjectRegistryStats stats(ProjectFilter filter);
 }

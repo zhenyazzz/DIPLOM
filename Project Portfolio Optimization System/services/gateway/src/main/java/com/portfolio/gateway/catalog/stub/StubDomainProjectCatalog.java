@@ -149,6 +149,11 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
     }
 
     @Override
+    public ProjectSnapshot unarchive(UUID id) {
+        return transition(id, EnumSet.of(ProjectStatus.ARCHIVED), ProjectStatus.DRAFT);
+    }
+
+    @Override
     public ProjectRegistryStats stats(ProjectFilter filter) {
         List<ProjectSnapshot> items = findAll(filter);
         Map<ProjectStatus, Integer> counts = new EnumMap<>(ProjectStatus.class);

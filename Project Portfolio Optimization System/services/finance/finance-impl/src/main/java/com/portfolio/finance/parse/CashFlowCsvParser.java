@@ -8,18 +8,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * CSV of cash flows. Header is {@code project_id,period_index,amount}.
- * {@code project_id} is the domain project UUID (no FK). One currency, period index from 0.
+ * CSV of cash flows. Header is {@code project_code,period_index,amount}.
+ * {@code project_code} is the unique domain project code (resolved to UUID on import).
  */
 @Component
 public class CashFlowCsvParser {
 
     static final int MAX_ROWS = 10_000;
-    private static final Set<String> HEADER = Set.of("project_id", "period_index", "amount");
+    private static final Set<String> HEADER = Set.of("project_code", "period_index", "amount");
 
     public ParseResult parse(byte[] content) {
         String text = new String(content, java.nio.charset.StandardCharsets.UTF_8);
@@ -48,7 +47,7 @@ public class CashFlowCsvParser {
         }
         if (!columns.keySet().equals(HEADER)) {
             return ParseResult.fatal(new RowError(
-                    1, null, "BAD_HEADER", "CSV header must be project_id,period_index,amount"));
+                    1, null, "BAD_HEADER", "CSV header must be project_code,period_index,amount"));
         }
         Map<String, Integer> index = headerIndex(header);
         int dataRows = lines.size() - 1;
@@ -79,7 +78,7 @@ public class CashFlowCsvParser {
             if (flow == null) {
                 continue;
             }
-            String key = flow.projectId() + "#" + flow.periodIndex();
+            String key = flow.projectCode().toUpperCase(Locale.ROOT) + "#" + flow.periodIndex();
             if (!seen.add(key)) {
                 errors.add(new RowError(
                         rowNo,
@@ -103,19 +102,18 @@ public class CashFlowCsvParser {
 
     private static ParsedCashFlow readRow(
             int rowNo, List<String> fields, Map<String, Integer> index, List<RowError> errors) {
-        String projectRaw = fields.get(index.get("project_id"));
+        String projectRaw = fields.get(index.get("project_code"));
         String periodRaw = fields.get(index.get("period_index"));
         String amountRaw = fields.get(index.get("amount"));
         boolean broken = false;
-        UUID projectId = null;
+        String projectCode = null;
         if (projectRaw.isBlank()) {
-            errors.add(new RowError(rowNo, "project_id", "MISSING_VALUE", "project_id is required"));
+            errors.add(new RowError(rowNo, "project_code", "MISSING_VALUE", "project_code is required"));
             broken = true;
         } else {
-            try {
-                projectId = UUID.fromString(projectRaw);
-            } catch (IllegalArgumentException ex) {
-                errors.add(new RowError(rowNo, "project_id", "INVALID_PROJECT_ID", "project_id is not a UUID"));
+            projectCode = projectRaw.trim();
+            if (projectCode.length() > 50) {
+                errors.add(new RowError(rowNo, "project_code", "INVALID_PROJECT_CODE", "project_code is too long"));
                 broken = true;
             }
         }
@@ -150,7 +148,7 @@ public class CashFlowCsvParser {
         if (broken) {
             return null;
         }
-        return new ParsedCashFlow(rowNo, projectId, period, amount);
+        return new ParsedCashFlow(rowNo, projectCode, period, amount);
     }
 
     private static BigDecimal money(String raw) {

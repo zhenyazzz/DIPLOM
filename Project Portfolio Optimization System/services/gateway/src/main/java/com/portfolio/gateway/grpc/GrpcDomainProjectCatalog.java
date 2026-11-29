@@ -52,9 +52,9 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
 
     @Override
     public List<ProjectSnapshot> findAll(com.portfolio.gateway.catalog.query.ProjectFilter filter) {
-        return stub().listProjects(filter(filter)).getProjectsList().stream()
+        return invoke(() -> stub().listProjects(filter(filter)).getProjectsList().stream()
                 .map(GrpcDomainProjectCatalog::snapshot)
-                .toList();
+                .toList());
     }
 
     @Override
@@ -72,56 +72,73 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
                     .setLevel(goal.level())
                     .build()));
         }
-        return snapshot(stub().registerInitiative(request.build()));
+        return invoke(() -> snapshot(stub().registerInitiative(request.build())));
     }
 
     @Override
     public ProjectSnapshot submit(UUID id) {
-        return snapshot(stub().submit(id(id)));
+        return invoke(() -> snapshot(stub().submit(id(id))));
     }
 
     @Override
     public ProjectSnapshot startReview(UUID id) {
-        return snapshot(stub().startReview(id(id)));
+        return invoke(() -> snapshot(stub().startReview(id(id))));
     }
 
     @Override
     public ProjectSnapshot completeEvaluation(UUID id) {
-        return snapshot(stub().completeEvaluation(id(id)));
+        return invoke(() -> snapshot(stub().completeEvaluation(id(id))));
     }
 
     @Override
     public ProjectSnapshot approve(UUID id) {
-        return snapshot(stub().approve(id(id)));
+        return invoke(() -> snapshot(stub().approve(id(id))));
     }
 
     @Override
     public ProjectSnapshot returnForRevision(UUID id, String reason) {
-        return snapshot(stub().returnForRevision(reason(id, reason)));
+        return invoke(() -> snapshot(stub().returnForRevision(reason(id, reason))));
     }
 
     @Override
     public ProjectSnapshot reject(UUID id, String reason) {
-        return snapshot(stub().reject(reason(id, reason)));
+        return invoke(() -> snapshot(stub().reject(reason(id, reason))));
     }
 
     @Override
     public ProjectSnapshot archive(UUID id) {
-        return snapshot(stub().archive(id(id)));
+        return invoke(() -> snapshot(stub().archive(id(id))));
+    }
+
+    @Override
+    public ProjectSnapshot unarchive(UUID id) {
+        return invoke(() -> snapshot(stub().unarchive(id(id))));
     }
 
     @Override
     public ProjectRegistryStats stats(com.portfolio.gateway.catalog.query.ProjectFilter filter) {
-        ProjectStats stats = stub().stats(filter(filter));
-        return new ProjectRegistryStats(
-                Math.toIntExact(stats.getTotalCount()),
-                stats.getByStatusList().stream()
-                        .map(count -> new StatusCount(ProjectStatus.valueOf(count.getStatus()), Math.toIntExact(count.getCount())))
-                        .toList(),
-                stats.getTotalRequestedBudget(),
-                stats.getBudgetsList().stream()
-                        .map(budget -> new DepartmentBudgetStat(budget.getDepartmentCode(), budget.getTotalRequestedBudget()))
-                        .toList());
+        return invoke(() -> {
+            ProjectStats stats = stub().stats(filter(filter));
+            return new ProjectRegistryStats(
+                    Math.toIntExact(stats.getTotalCount()),
+                    stats.getByStatusList().stream()
+                            .map(count -> new StatusCount(
+                                    ProjectStatus.valueOf(count.getStatus()), Math.toIntExact(count.getCount())))
+                            .toList(),
+                    stats.getTotalRequestedBudget(),
+                    stats.getBudgetsList().stream()
+                            .map(budget -> new DepartmentBudgetStat(
+                                    budget.getDepartmentCode(), budget.getTotalRequestedBudget()))
+                            .toList());
+        });
+    }
+
+    private <T> T invoke(java.util.function.Supplier<T> call) {
+        try {
+            return call.get();
+        } catch (StatusRuntimeException ex) {
+            throw failure(ex);
+        }
     }
 
     private ProjectCatalogServiceGrpc.ProjectCatalogServiceBlockingStub stub() {
@@ -181,8 +198,9 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
     }
 
     private static RuntimeException failure(StatusRuntimeException ex) {
-        String description = ex.getStatus().getDescription() == null ? "Domain call failed" : ex.getStatus().getDescription();
+        String description = ex.getStatus().getDescription() == null ? "" : ex.getStatus().getDescription();
         int colon = description.indexOf(':');
+        String code = colon > 0 ? description.substring(0, colon).trim() : "";
         String message = colon >= 0 ? description.substring(colon + 1).trim() : description;
         if (message.isBlank()) {
             message = "Domain call failed";
@@ -191,7 +209,10 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
             case NOT_FOUND -> new ProjectNotFoundException(message);
             case ALREADY_EXISTS -> new ConflictException(message);
             case FAILED_PRECONDITION -> new IllegalStatusTransitionException(message);
-            default -> new CatalogValidationException(message);
+            case INTERNAL -> new CatalogValidationException(
+                    code.isBlank() ? "INTERNAL_ERROR: " + message : code + ": " + message);
+            default -> new CatalogValidationException(
+                    code.isBlank() ? message : code + ": " + message);
         };
     }
 }

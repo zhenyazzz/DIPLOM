@@ -107,6 +107,11 @@ public class ProjectCatalogGrpcService extends ProjectCatalogServiceGrpc.Project
         reply(responseObserver, () -> view(lifecycle.archive(uuid(request.getId()))));
     }
 
+    @Override
+    public void unarchive(ProjectId request, StreamObserver<ProjectView> responseObserver) {
+        reply(responseObserver, () -> view(lifecycle.unarchive(uuid(request.getId()))));
+    }
+
     private RegisterProjectRequest register(RegisterInitiativeRequest request) {
         DepartmentEntity department = departments
                 .findByCode(request.getDepartmentCode().trim())
@@ -193,6 +198,11 @@ public class ProjectCatalogGrpcService extends ProjectCatalogServiceGrpc.Project
             observer.onError(ex);
         } catch (IllegalArgumentException ex) {
             observer.onError(Status.INVALID_ARGUMENT.withDescription("BAD_REQUEST: " + ex.getMessage()).asRuntimeException());
+        } catch (Exception ex) {
+            observer.onError(Status.INTERNAL
+                    .withDescription("INTERNAL_ERROR: Unexpected server error")
+                    .withCause(ex)
+                    .asRuntimeException());
         }
     }
 

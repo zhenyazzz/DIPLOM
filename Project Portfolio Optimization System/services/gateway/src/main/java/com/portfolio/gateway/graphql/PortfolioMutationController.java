@@ -53,4 +53,9 @@ public class PortfolioMutationController {
     public ProjectCard archiveInitiative(@Argument String id) {
         return commands.archiveInitiative(id);
     }
+
+    @MutationMapping
+    public ProjectCard unarchiveInitiative(@Argument String id) {
+        return commands.unarchiveInitiative(id);
+    }
 }

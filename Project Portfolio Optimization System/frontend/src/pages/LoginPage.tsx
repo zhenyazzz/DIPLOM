@@ -9,7 +9,7 @@ import { Field, Input } from "../components/ui/Input";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { PortfolioScene } from "../components/viz/PortfolioScene";
 import { portfolioProjects, type SimNode } from "../data/portfolio";
-import type { ApiError } from "../lib/api";
+import { humanError } from "../lib/errors";
 import {
   easeOutExpo,
   fadeUp,
@@ -47,7 +47,7 @@ export function LoginPage() {
       await login(email, password);
       navigate("/projects");
     } catch (err) {
-      setError((err as ApiError).detail ?? "Неверный email или пароль");
+      setError(humanError(err, "Неверный email или пароль"));
     } finally {
       setBusy(false);
     }

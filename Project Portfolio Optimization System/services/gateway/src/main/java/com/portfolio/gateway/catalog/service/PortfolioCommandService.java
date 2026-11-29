@@ -54,6 +54,10 @@ public class PortfolioCommandService {
         return toCard(projects.archive(parseId(rawId)));
     }
 
+    public ProjectCard unarchiveInitiative(String rawId) {
+        return toCard(projects.unarchive(parseId(rawId)));
+    }
+
     private ProjectCard toCard(ProjectSnapshot snapshot) {
         ParticipantCard initiator = participants.findById(snapshot.ownerId()).orElse(null);
         List<GoalContributionCard> goals = snapshot.goals().stream()

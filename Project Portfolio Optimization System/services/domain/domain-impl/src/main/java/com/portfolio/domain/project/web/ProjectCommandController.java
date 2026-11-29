@@ -55,6 +55,11 @@ public class ProjectCommandController implements ProjectCommandApi {
         return lifecycle.archive(id);
     }
 
+    @Override
+    public ProjectCardResponse unarchive(UUID id) {
+        return lifecycle.unarchive(id);
+    }
+
     private static String reasonOf(String reason, StatusReasonRequest body) {
         if (body != null && body.reason() != null && !body.reason().isBlank()) {
             return body.reason();

@@ -19,6 +19,7 @@ export function AppShell() {
     { to: "/finance", label: "Финансы" },
     { to: "/scoring", label: "Оценки" },
     { to: "/scenario", label: "Оптимизация" },
+    { to: "/portfolios", label: "Портфели" },
     { to: "/notifications", label: "Уведомления" },
     ...(user?.role === "ADMIN" ? [{ to: "/admin", label: "Админ" }] : []),
   ];

@@ -8,10 +8,12 @@ import {
   SkipForward,
 } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/ui/Button";
 import { PortfolioScene } from "../components/viz/PortfolioScene";
 import { useOptimizationSim } from "../hooks/useOptimizationSim";
 import { STAGE_META, formatMoney, formatScore, type SimStage } from "../data/portfolio";
+import { upsertPortfolio } from "../data/portfoliosStore";
 import { cn } from "../lib/cn";
 import {
   easeOutExpo,
@@ -32,9 +34,13 @@ const STAGE_ORDER: Exclude<SimStage, "idle" | "done">[] = [
 ];
 
 export function ScenarioPage() {
-  const { snap, paused, start, pause, resume, reset } = useOptimizationSim();
+  const { user } = useAuth();
+  const { snap, paused, approved, start, pause, resume, reset, approve } = useOptimizationSim();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusToken, setFocusToken] = useState(0);
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
+  const canApprove = user?.role === "DECISION_MAKER" || user?.role === "ADMIN";
 
   const selected = useMemo(
     () => snap.nodes.find((n) => n.id === selectedId) ?? null,
@@ -42,12 +48,56 @@ export function ScenarioPage() {
   );
 
   const stageIndex = STAGE_ORDER.indexOf(
-    snap.stage === "done" ? "final" : (snap.stage as (typeof STAGE_ORDER)[number]),
+    snap.stage === "done" || snap.status === "APPROVED"
+      ? "final"
+      : (snap.stage as (typeof STAGE_ORDER)[number]),
   );
 
   function focusSelected() {
     if (!selectedId) return;
     setFocusToken((t) => t + 1);
+  }
+
+  function onApprove() {
+    if (!canApprove) {
+      setMessage({ text: "Недостаточно прав для утверждения портфеля", ok: false });
+      return;
+    }
+    if (approved || snap.status !== "OPTIMAL") return;
+    const ok = approve();
+    if (ok) {
+      const selectedNodes = snap.nodes.filter((n) => n.selected);
+      upsertPortfolio({
+        name: `Оптимизация · ${new Date().toLocaleDateString("ru-RU")}`,
+        description: "Сохранён из сценария оптимизации",
+        budgetCap: snap.budgetCap,
+        status: "APPROVED",
+        source: "optimization",
+        items: selectedNodes.map((n) => ({
+          projectId: n.id,
+          code: n.id,
+          title: n.name,
+          department: n.department,
+          budget: n.budget,
+          score: n.score,
+        })),
+      });
+      setMessage({
+        text: `Портфель утверждён и сохранён в «Портфели»: ${snap.selectedCount} проектов · ${formatMoney(snap.budgetUsed)} · SAW ${formatScore(snap.scoreSum)}`,
+        ok: true,
+      });
+    }
+  }
+
+  function onReset() {
+    setMessage(null);
+    reset();
+  }
+
+  function onStart() {
+    if (approved) return;
+    setMessage(null);
+    start();
   }
 
   return (
@@ -81,19 +131,21 @@ export function ScenarioPage() {
             variants={metricPop}
             className={cn(
               "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-[0.02em]",
-              snap.status === "OPTIMAL"
-                ? "bg-accent-soft text-accent"
-                : snap.status === "RUNNING"
-                  ? "bg-signal/15 text-signal"
-                  : snap.status === "PAUSED"
-                    ? "bg-amber/15 text-amber"
-                    : "bg-panel-2 text-mute",
+              snap.status === "APPROVED"
+                ? "bg-signal/15 text-signal"
+                : snap.status === "OPTIMAL"
+                  ? "bg-accent-soft text-accent"
+                  : snap.status === "RUNNING"
+                    ? "bg-signal/15 text-signal"
+                    : snap.status === "PAUSED"
+                      ? "bg-amber/15 text-amber"
+                      : "bg-panel-2 text-mute",
             )}
           >
             {snap.status}
           </motion.span>
           <motion.div variants={fadeUp}>
-            <Button variant="ghost" onClick={reset} data-cursor-label="Сброс">
+            <Button variant="ghost" onClick={onReset} data-cursor-label="Сброс">
               <RotateCcw size={14} />
               Сброс
             </Button>
@@ -110,7 +162,7 @@ export function ScenarioPage() {
                 Продолжить
               </Button>
             ) : (
-              <Button onClick={start} data-cursor-label="Оптимизировать">
+              <Button onClick={onStart} disabled={approved} data-cursor-label="Оптимизировать">
                 <Play size={14} />
                 Оптимизировать
               </Button>
@@ -119,14 +171,20 @@ export function ScenarioPage() {
           <motion.div variants={fadeUp}>
             <Button
               variant="line"
-              disabled={snap.status !== "OPTIMAL"}
+              disabled={approved || snap.status !== "OPTIMAL"}
+              onClick={onApprove}
               data-cursor-label="Утвердить"
             >
               <Check size={14} />
-              Утвердить
+              {approved ? "Утверждено" : "Утвердить"}
             </Button>
           </motion.div>
         </motion.div>
+        {message && (
+          <p className={cn("basis-full text-[13px]", message.ok ? "text-signal" : "text-reject")}>
+            {message.text}
+          </p>
+        )}
       </motion.div>
 
       <motion.div
@@ -303,7 +361,15 @@ export function ScenarioPage() {
                     <Metric label="SAW" value={formatScore(selected.score)} />
                     <Metric
                       label="Статус"
-                      value={selected.selected ? "IN" : selected.evaluated ? "OUT" : "—"}
+                      value={
+                        approved && selected.selected
+                          ? "APPROVED"
+                          : selected.selected
+                            ? "IN"
+                            : selected.evaluated
+                              ? "OUT"
+                              : "—"
+                      }
                       accent={selected.selected}
                     />
                   </div>
@@ -372,9 +438,16 @@ export function ScenarioPage() {
                     <motion.p
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="rounded-md border border-accent/25 bg-accent-soft px-3 py-2 text-[13px] text-accent"
+                      className={cn(
+                        "rounded-md border px-3 py-2 text-[13px]",
+                        approved
+                          ? "border-signal/25 bg-signal/10 text-signal"
+                          : "border-accent/25 bg-accent-soft text-accent",
+                      )}
                     >
-                      Включён: высокая плотность SAW/бюджет при соблюдении лимита и зависимостей.
+                      {approved
+                        ? "Утверждён в составе портфеля."
+                        : "Включён: высокая плотность SAW/бюджет при соблюдении лимита и зависимостей."}
                     </motion.p>
                   )}
                 </motion.div>

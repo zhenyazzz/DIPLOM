@@ -26,7 +26,8 @@ public final class GraphqlOperationAccess {
             Map.entry("approveForPortfolio", DECISION_OR_ADMIN),
             Map.entry("returnForRevision", DECISION_OR_ADMIN),
             Map.entry("rejectInitiative", DECISION_OR_ADMIN),
-            Map.entry("archiveInitiative", ADMIN_ONLY));
+            Map.entry("archiveInitiative", ADMIN_ONLY),
+            Map.entry("unarchiveInitiative", ADMIN_ONLY));
 
     private GraphqlOperationAccess() {}
 

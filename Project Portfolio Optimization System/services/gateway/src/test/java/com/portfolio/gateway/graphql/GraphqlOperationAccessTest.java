@@ -22,6 +22,7 @@ class GraphqlOperationAccessTest {
         assertThat(GraphqlOperationAccess.isAllowed("startReview", "INITIATOR")).isFalse();
         assertThat(GraphqlOperationAccess.isAllowed("approveForPortfolio", "INITIATOR")).isFalse();
         assertThat(GraphqlOperationAccess.isAllowed("archiveInitiative", "INITIATOR")).isFalse();
+        assertThat(GraphqlOperationAccess.isAllowed("unarchiveInitiative", "INITIATOR")).isFalse();
     }
 
     @Test
@@ -37,6 +38,8 @@ class GraphqlOperationAccessTest {
         assertThat(GraphqlOperationAccess.isAllowed("rejectInitiative", "DECISION_MAKER")).isTrue();
         assertThat(GraphqlOperationAccess.isAllowed("returnForRevision", "DECISION_MAKER")).isTrue();
         assertThat(GraphqlOperationAccess.isAllowed("archiveInitiative", "DECISION_MAKER")).isFalse();
+        assertThat(GraphqlOperationAccess.isAllowed("unarchiveInitiative", "DECISION_MAKER")).isFalse();
+        assertThat(GraphqlOperationAccess.isAllowed("unarchiveInitiative", "ADMIN")).isTrue();
     }
 
     @Test

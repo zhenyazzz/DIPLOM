@@ -3,6 +3,7 @@ package com.portfolio.finance.imports;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -14,6 +15,7 @@ import com.portfolio.contracts.fts.FileMetadata;
 import com.portfolio.finance.api.dto.PublishImportRequest;
 import com.portfolio.finance.api.dto.SnapshotResponse;
 import com.portfolio.finance.error.FinanceException;
+import com.portfolio.finance.integration.DomainProjectLookup;
 import com.portfolio.finance.integration.FtsFileClient;
 import com.portfolio.finance.messaging.FinanceEventPublisher;
 import com.portfolio.finance.messaging.FinancialSnapshotPublished;
@@ -26,6 +28,7 @@ import com.portfolio.finance.snapshot.FinancialSnapshotRepository;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +45,7 @@ class ImportServiceTest {
 
     private static final UUID USER = UUID.fromString("00000000-0000-4000-8000-000000000001");
     private static final UUID PROJECT = UUID.fromString("00000000-0000-4000-8000-000000000701");
+    private static final String PROJECT_CODE = "PRJ-DEMO";
     private static final UUID FILE = UUID.fromString("00000000-0000-4000-8000-000000000801");
     private static final String SHA = "a".repeat(64);
 
@@ -66,6 +70,9 @@ class ImportServiceTest {
     @Mock
     private FinanceEventPublisher events;
 
+    @Mock
+    private DomainProjectLookup projectLookup;
+
     private ImportService service;
 
     @BeforeEach
@@ -79,7 +86,9 @@ class ImportServiceTest {
                 security,
                 events,
                 new CashFlowCsvParser(),
-                new NpvCalculator());
+                new NpvCalculator(),
+                projectLookup);
+        lenient().when(projectLookup.resolveCodes(any())).thenReturn(Map.of(PROJECT_CODE, PROJECT));
     }
 
     @Test
@@ -105,13 +114,14 @@ class ImportServiceTest {
         when(files.upload(any(), any(), any(), any(), any())).thenReturn(storedFile());
         when(sessions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(importErrors.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        byte[] csv = ("project_id,period_index,amount\nnot-a-uuid,0,10\n").getBytes(StandardCharsets.UTF_8);
+        when(projectLookup.resolveCodes(any())).thenReturn(Map.of());
+        byte[] csv = ("project_code,period_index,amount\nUNKNOWN-CODE,0,10\n").getBytes(StandardCharsets.UTF_8);
 
         var response = service.create(new MockMultipartFile("file", "flows.csv", "text/csv", csv), null);
 
         assertThat(response.status()).isEqualTo(ImportStatus.COMPLETED_WITH_ERRORS);
-        assertThat(response.errors()).extracting("code").containsExactly("INVALID_PROJECT_ID");
-        verify(events).importFailed(USER, response.id(), "project_id is not a UUID");
+        assertThat(response.errors()).extracting("code").containsExactly("UNKNOWN_PROJECT_CODE");
+        verify(events).importFailed(USER, response.id(), "Unknown project code: UNKNOWN-CODE");
     }
 
     @Test
@@ -205,10 +215,10 @@ class ImportServiceTest {
 
     private static byte[] csv(String first, String second) {
         return """
-                project_id,period_index,amount
+                project_code,period_index,amount
                 %s,0,%s
                 %s,1,%s
-                """.formatted(PROJECT, first, PROJECT, second).getBytes(StandardCharsets.UTF_8);
+                """.formatted(PROJECT_CODE, first, PROJECT_CODE, second).getBytes(StandardCharsets.UTF_8);
     }
 
     private static ImportSessionEntity readySession() {

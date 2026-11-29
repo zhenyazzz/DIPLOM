@@ -51,6 +51,7 @@ public class KafkaInitiativePublisher implements ProjectEventPublisher {
             case PortfolioEvents.INITIATIVE_RETURNED -> "Инициатива возвращена";
             case PortfolioEvents.INITIATIVE_REJECTED -> "Инициатива отклонена";
             case PortfolioEvents.INITIATIVE_ARCHIVED -> "Инициатива в архиве";
+            case PortfolioEvents.INITIATIVE_UNARCHIVED -> "Инициатива возвращена из архива";
             default -> "Событие инициативы";
         };
     }

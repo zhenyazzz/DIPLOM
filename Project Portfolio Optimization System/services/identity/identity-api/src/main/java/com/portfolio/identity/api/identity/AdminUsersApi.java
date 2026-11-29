@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +19,17 @@ public interface AdminUsersApi {
 
     @GetMapping
     ResponseEntity<List<UserResponse>> listUsers();
+
+    @GetMapping("/{userId}")
+    ResponseEntity<UserResponse> getUser(@PathVariable UUID userId);
+
+    @PostMapping
+    ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request);
+
+    @PutMapping("/{userId}")
+    ResponseEntity<UserResponse> updateUser(
+            @PathVariable UUID userId,
+            @Valid @RequestBody UpdateUserRequest request);
 
     @PutMapping("/{userId}/role")
     ResponseEntity<UserResponse> changeRole(

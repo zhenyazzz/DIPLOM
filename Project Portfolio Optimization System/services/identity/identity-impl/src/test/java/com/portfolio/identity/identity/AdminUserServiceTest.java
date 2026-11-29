@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class AdminUserServiceTest {
@@ -37,12 +38,15 @@ class AdminUserServiceTest {
     @Mock
     RefreshSessionService refreshSessionService;
 
+    @Mock
+    PasswordEncoder passwordEncoder;
+
     AdminUserService adminUserService;
 
     @BeforeEach
     void setUp() {
-        adminUserService =
-                new AdminUserService(userRepository, roleRepository, userMapper, refreshSessionService);
+        adminUserService = new AdminUserService(
+                userRepository, roleRepository, userMapper, refreshSessionService, passwordEncoder);
     }
 
     @Test

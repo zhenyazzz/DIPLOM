@@ -50,4 +50,7 @@ public interface ProjectCommandApi {
 
     @PostMapping("/{id}/archive")
     ProjectCardResponse archive(@PathVariable UUID id);
+
+    @PostMapping("/{id}/unarchive")
+    ProjectCardResponse unarchive(@PathVariable UUID id);
 }
