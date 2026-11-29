@@ -1,6 +1,8 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { Bell } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
+import { useNotifications } from "../../notifications/NotificationsProvider";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { initialsOf, roleLabel } from "../../lib/api";
 import { cn } from "../../lib/cn";
@@ -10,6 +12,7 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { unread } = useNotifications();
 
   const links = [
     { to: "/projects", label: "Проекты" },
@@ -77,6 +80,18 @@ export function AppShell() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.12, duration: 0.4, ease: easeOutExpo }}
           >
+            <Link
+              to="/notifications"
+              aria-label={unread > 0 ? `Уведомления, непрочитанных ${unread}` : "Уведомления"}
+              className="relative grid size-8 place-items-center rounded-md text-mute hover:bg-panel-2/70 hover:text-paper"
+            >
+              <Bell size={16} />
+              {unread > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-medium leading-none text-accent-ink">
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
+            </Link>
             <ThemeToggle />
             <Link
               to="/profile"

@@ -3,15 +3,36 @@
 Port **8087**. Schema `notify`.
 
 - Public: `/api/v1/notifications/**` (через gateway)
-- WebSocket: `/ws/**` (nginx → notify напрямую, не через gateway)
-- Internal: `POST /internal/v1/events` (domain/finance afterCommit)
+- WebSocket: `/ws/notifications?access_token=` (nginx → notify напрямую, не через gateway)
+- Kafka: `portfolio.notifications` → ingest
 
-Таблицы: `notifications`, `delivery_attempts`.  
-Email: stub (лог) до W6; доставка не откатывает бизнес-транзакцию.
+Пакеты: `entity/` · `repository/` · `service(+impl)/` · `support/` · `messaging/` · `integration/` · `web/` · `ws/`.
+
+Ingest идемпотентен по id события: IN_APP + delivery SENT; после commit — WS push и EMAIL (каждый канал со своей `delivery_attempts`). Сбой доставки не откатывает бизнес-транзакцию.
+
+## Email
+
+| Mode | Env | Поведение |
+|------|-----|-----------|
+| `stub` (default) | `NOTIFY_EMAIL_MODE=stub` | только лог, attempt EMAIL = SENT |
+| `smtp` | `NOTIFY_EMAIL_MODE=smtp` | реальная отправка через `spring.mail` |
+
+SMTP (пример Gmail + app password):
+
+```bash
+NOTIFY_EMAIL_MODE=smtp
+NOTIFY_MAIL_HOST=smtp.gmail.com
+NOTIFY_MAIL_PORT=587
+NOTIFY_MAIL_USERNAME=you@gmail.com
+NOTIFY_MAIL_PASSWORD=app-password
+NOTIFY_MAIL_FROM=you@gmail.com
+# опционально: все письма себе (демо)
+NOTIFY_MAIL_OVERRIDE_TO=you@gmail.com
+```
+
+Получатель: `NOTIFY_MAIL_OVERRIDE_TO` или email пользователя из identity gRPC (`GetParticipant`). Identity: `notify.identity-grpc` / `IDENTITY_GRPC`.
 
 Канон: `01_ARCHITECTURE_Portfolio_Optimizer.md` §9.
-
-События от domain и finance notify читает из Kafka (`portfolio.notifications`) и пишет in-app уведомление. Email остаётся заглушкой в логе.
 
 ## Flyway
 

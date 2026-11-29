@@ -1,0 +1,30 @@
+package com.portfolio.notify.messaging;
+
+import com.google.protobuf.InvalidProtocolBufferException;
+import com.portfolio.contracts.Topics;
+import com.portfolio.contracts.events.NotificationEvent;
+import com.portfolio.notify.service.NotificationIngestService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class NotificationInbox {
+
+    private final NotificationIngestService ingest;
+
+    @KafkaListener(topics = Topics.NOTIFICATIONS, groupId = "portfolio-notify")
+    public void onNotification(byte[] payload) {
+        NotificationEvent event;
+        try {
+            event = NotificationEvent.parseFrom(payload);
+        } catch (InvalidProtocolBufferException ex) {
+            log.warn("Dropped malformed notification event");
+            return;
+        }
+        ingest.accept(event);
+    }
+}

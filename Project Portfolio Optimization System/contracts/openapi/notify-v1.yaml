@@ -1,25 +1,45 @@
 openapi: 3.0.3
 info:
   title: Notify API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    In-app notifications, internal events, WebSocket push (scaffold).
+    In-app notifications for the current user. Unread items come first, then createdAt descending.
+    WebSocket push (not STOMP): `GET /ws/notifications?access_token=` — nginx proxies `/ws/` straight to notify.
+    The handshake does not use the Authorization header; `access_token` is the JWT.
+    A connected client first receives `{"type":"connected"}`, then notification JSON with the
+    NotificationResponse field names (camelCase).
     Typical event_type: IMPORT_PUBLISHED, IMPORT_FAILED, RUN_COMPLETED, RUN_FAILED,
     RUN_STALE, SCENARIO_APPROVED, SCENARIO_REJECTED, MODEL_ACTIVATED.
 servers:
   - url: /
+tags:
+  - name: notifications
 paths:
   /api/v1/notifications:
     get:
       operationId: listNotifications
       summary: List current user notifications
+      tags: [notifications]
+      security:
+        - bearerAuth: []
       responses:
         '200':
-          description: OK
+          description: Notifications of the current user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /api/v1/notifications/{id}/read:
     post:
       operationId: markNotificationRead
       summary: Mark notification as read
+      tags: [notifications]
+      security:
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
@@ -29,11 +49,84 @@ paths:
             format: uuid
       responses:
         '204':
-          description: No Content
+          description: Marked read
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Notification does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /internal/v1/events:
     post:
       operationId: ingestEvent
       summary: Ingest notification event from domain/finance (afterCommit)
+      description: >
+        HTTP ingest is reserved. Live ingest is the Kafka topic portfolio.notifications.
       responses:
         '202':
           description: Accepted
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Missing or invalid access token
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Notification belongs to another user
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    NotificationResponse:
+      type: object
+      required: [id, channel, title, body, eventType, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        channel:
+          type: string
+          enum: [IN_APP, EMAIL, WS]
+        title:
+          type: string
+        body:
+          type: string
+        eventType:
+          type: string
+        relatedEntityType:
+          type: string
+          nullable: true
+        relatedEntityId:
+          type: string
+          format: uuid
+          nullable: true
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      properties:
+        status:
+          type: integer
+        title:
+          type: string
+        detail:
+          type: string
+        code:
+          type: string

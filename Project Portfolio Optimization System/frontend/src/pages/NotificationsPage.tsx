@@ -1,39 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
 import { Bell, Check } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "../components/ui/Button";
-import { api, type ApiError } from "../lib/api";
 import { fadeUp, listItem, staggerContainer, staggerFast } from "../lib/motion";
-
-type Notification = {
-  id: string;
-  title: string;
-  body: string;
-  eventType: string;
-  relatedEntityType: string | null;
-  relatedEntityId: string | null;
-  readAt: string | null;
-  createdAt: string;
-};
+import { useNotifications } from "../notifications/NotificationsProvider";
 
 export function NotificationsPage() {
-  const [items, setItems] = useState<Notification[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setItems(await api<Notification[]>("/api/v1/notifications"));
-  }, []);
-
-  useEffect(() => {
-    load().catch((err: ApiError) => setError(err.detail ?? "Не удалось загрузить уведомления"));
-  }, [load]);
-
-  async function markRead(id: string) {
-    await api<void>(`/api/v1/notifications/${id}/read`, { method: "POST" });
-    await load();
-  }
-
-  const unread = items.filter((n) => !n.readAt).length;
+  const { items, unread, error, refresh, markRead } = useNotifications();
 
   function eventLabel(type: string): string {
     switch (type) {
@@ -62,7 +34,7 @@ export function NotificationsPage() {
             {unread > 0 ? `${unread} непрочитанных` : "Все прочитаны"} · импорт финансов и смена статусов
           </p>
         </div>
-        <Button variant="line" onClick={() => load().catch(() => undefined)}>
+        <Button variant="line" onClick={() => refresh().catch(() => undefined)}>
           <Bell size={14} />
           Обновить
         </Button>

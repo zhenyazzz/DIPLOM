@@ -1,4 +1,4 @@
-package com.portfolio.notify.inbox;
+package com.portfolio.notify.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { RequireAuth } from "./auth/RequireAuth";
+import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import { AppShell } from "./components/layout/AppShell";
 import { CustomCursor } from "./components/cursor/CustomCursor";
 import { ThemeProvider } from "./theme/ThemeProvider";
@@ -50,26 +51,28 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <CustomCursor />
-          <Suspense fallback={<Boot />}>
-            <Routes>
-              <Route path="/" element={<LoginPage />} />
-              <Route element={<RequireAuth />}>
-                <Route element={<AppShell />}>
-                  <Route path="/projects" element={<ProjectsPage />} />
-                  <Route path="/finance" element={<FinancePage />} />
-                  <Route path="/scoring" element={<ScoringPage />} />
-                  <Route path="/scenario" element={<ScenarioPage />} />
-                  <Route path="/notifications" element={<NotificationsPage />} />
-                  <Route path="/admin" element={<AdminOnly />} />
-                  <Route path="/profile" element={<ProfilePage />} />
+        <NotificationsProvider>
+          <BrowserRouter>
+            <CustomCursor />
+            <Suspense fallback={<Boot />}>
+              <Routes>
+                <Route path="/" element={<LoginPage />} />
+                <Route element={<RequireAuth />}>
+                  <Route element={<AppShell />}>
+                    <Route path="/projects" element={<ProjectsPage />} />
+                    <Route path="/finance" element={<FinancePage />} />
+                    <Route path="/scoring" element={<ScoringPage />} />
+                    <Route path="/scenario" element={<ScenarioPage />} />
+                    <Route path="/notifications" element={<NotificationsPage />} />
+                    <Route path="/admin" element={<AdminOnly />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                  </Route>
                 </Route>
-              </Route>
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </NotificationsProvider>
       </AuthProvider>
     </ThemeProvider>
   );
