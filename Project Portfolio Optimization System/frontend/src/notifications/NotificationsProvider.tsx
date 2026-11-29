@@ -9,11 +9,12 @@ import {
 } from "react";
 import { useAuth } from "../auth/AuthContext";
 import {
-  isAppNotification,
   listNotifications,
   markNotificationRead,
+  mergeIncomingNotification,
   notificationErrorDetail,
   notificationsSocketUrl,
+  parseSocketNotification,
   type AppNotification,
 } from "../lib/notifications";
 
@@ -27,7 +28,11 @@ type NotificationsState = {
 
 const NotificationsContext = createContext<NotificationsState | null>(null);
 
-export function NotificationsProvider({ children }: { children: ReactNode }) {
+type NotificationsProviderProps = Readonly<{
+  children: ReactNode;
+}>;
+
+export function NotificationsProvider({ children }: NotificationsProviderProps) {
   const { user } = useAuth();
   const [items, setItems] = useState<AppNotification[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -59,34 +64,27 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) return;
+
     let socket: WebSocket | null = null;
     let stopped = false;
     let retry: number | undefined;
+
+    const onMessage = (event: MessageEvent) => {
+      const incoming = parseSocketNotification(String(event.data));
+      if (!incoming) return;
+      setItems((prev) => mergeIncomingNotification(prev, incoming));
+    };
+
+    const scheduleReconnect = () => {
+      if (!stopped) retry = window.setTimeout(connect, 3000);
+    };
 
     const connect = () => {
       const url = notificationsSocketUrl();
       if (!url || stopped) return;
       socket = new WebSocket(url);
-      socket.onmessage = (event) => {
-        let parsed: unknown;
-        try {
-          parsed = JSON.parse(String(event.data));
-        } catch {
-          return;
-        }
-        if (!isAppNotification(parsed)) return;
-        const incoming = parsed;
-        setItems((prev) => {
-          const index = prev.findIndex((item) => item.id === incoming.id);
-          if (index === -1) return [incoming, ...prev];
-          const next = prev.slice();
-          next[index] = { ...next[index], ...incoming };
-          return next;
-        });
-      };
-      socket.onclose = () => {
-        if (!stopped) retry = window.setTimeout(connect, 3000);
-      };
+      socket.onmessage = onMessage;
+      socket.onclose = scheduleReconnect;
     };
 
     connect();
