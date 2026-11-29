@@ -7,4 +7,8 @@ public class ProjectNotFoundException extends RuntimeException {
     public ProjectNotFoundException(UUID id) {
         super("Project not found: " + id);
     }
+
+    public ProjectNotFoundException(String message) {
+        super(message);
+    }
 }

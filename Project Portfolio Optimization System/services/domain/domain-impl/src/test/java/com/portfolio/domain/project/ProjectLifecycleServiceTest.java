@@ -53,6 +53,9 @@ class ProjectLifecycleServiceTest {
     @Mock
     private ProjectQueryService queries;
 
+    @Mock
+    private ProjectEventPublisher events;
+
     @InjectMocks
     private ProjectLifecycleService service;
 

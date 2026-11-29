@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package portfolio.events.v1;
+
+option java_multiple_files = true;
+option java_package = "com.portfolio.contracts.events";
+option java_outer_classname = "EventsProto";
+
+// Asynchronous payloads. Producers fill them; consumers do not re-decide the business outcome.
+message NotificationEvent {
+  string event_id = 1;
+  string event_type = 2;
+  string recipient_user_id = 3;
+  string title = 4;
+  string body = 5;
+  string related_entity_type = 6;
+  string related_entity_id = 7;
+}
+
+message SnapshotPublishedEvent {
+  string snapshot_id = 1;
+  string file_id = 2;
+  string sha256 = 3;
+  string published_by = 4;
+  string published_at = 5;
+}

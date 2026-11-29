@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package portfolio.calc.v1;
+
+option java_multiple_files = true;
+option java_package = "com.portfolio.contracts.calc";
+option java_outer_classname = "CalcProto";
+
+// Stateless scoring and 0-1 selection. Domain sends the matrix and stores the result.
+service CalcService {
+  rpc ScoreSaw(SawRequest) returns (SawResponse);
+  rpc OptimizeBinary(OptimizeBinaryRequest) returns (OptimizeBinaryResponse);
+}
+
+message SawCriterion {
+  string code = 1;
+  string direction = 2;
+  string weight = 3;
+}
+
+message SawAlternative {
+  string id = 1;
+  repeated string values = 2;
+}
+
+message SawRequest {
+  repeated SawCriterion criteria = 1;
+  repeated SawAlternative alternatives = 2;
+}
+
+message SawScore {
+  string id = 1;
+  string score = 2;
+  repeated string contributions = 3;
+}
+
+message SawResponse {
+  repeated SawScore scores = 1;
+}
+
+message BinaryItem {
+  string id = 1;
+  string score = 2;
+  string cost = 3;
+  bool mandatory = 4;
+  bool forbidden = 5;
+}
+
+message OptimizeBinaryRequest {
+  string budget = 1;
+  repeated BinaryItem items = 2;
+}
+
+message OptimizeBinaryResponse {
+  string status = 1;
+  string objective = 2;
+  string budget_used = 3;
+  repeated string selected_ids = 4;
+}

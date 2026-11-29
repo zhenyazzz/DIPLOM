@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package portfolio.identity.v1;
+
+option java_multiple_files = true;
+option java_package = "com.portfolio.contracts.identity";
+option java_outer_classname = "IdentityProto";
+
+// Synchronous identity lookups used by the gateway.
+service IdentityService {
+  rpc GetParticipant(ParticipantId) returns (Participant);
+  rpc CheckActiveSession(ActiveSessionRequest) returns (ActiveSession);
+}
+
+message ParticipantId {
+  string id = 1;
+}
+
+message Participant {
+  string id = 1;
+  string display_name = 2;
+  string email = 3;
+  string role = 4;
+  bool blocked = 5;
+}
+
+message ActiveSessionRequest {
+  string access_token = 1;
+}
+
+message ActiveSession {
+  string jti = 1;
+  string user_id = 2;
+  string role = 3;
+}

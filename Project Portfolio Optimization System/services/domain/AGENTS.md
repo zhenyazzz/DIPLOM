@@ -13,7 +13,7 @@ Port **8084**. Schema `domain`.
 | `audit/` | audit_log |
 | `shared/` | клиенты, Money/ошибки |
 
-Вызывает: calc, finance, fts, notify (afterCommit).  
+Вызывает: calc, finance и fts по gRPC. После commit перехода статуса публикует `portfolio.notifications`. Сообщение `portfolio.snapshots` сверяет со снимком finance и помечает optimization runs как STALE.  
 Канон: `01_ARCHITECTURE_Portfolio_Optimizer.md`.
 
 Scaffold — таблицы и OpenAPI в волнах W2–W5.

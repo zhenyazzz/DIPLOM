@@ -6,7 +6,7 @@
 
 ## GraphQL (gateway, ЛР4)
 
-Внешний GraphQL API: Query (`project`, `projects` с фильтром/сортировкой, `projectRegistryStats`) и бизнес-Mutation жизненного цикла инициативы. Не CRUD и не прямой доступ к БД. Межсервисные порты пока заглушки; реальный gRPC – следующая лабораторная. Детали: `services/gateway/AGENTS.md`, запись в PostgreSQL: `services/domain/AGENTS.md`.
+Внешний GraphQL API: Query (`project`, `projects` с фильтром/сортировкой, `projectRegistryStats`) и бизнес-Mutation жизненного цикла инициативы. Не CRUD и не прямой доступ к БД. Gateway вызывает domain и identity по gRPC (`libs/service-contracts`). События жизненного цикла и публикации финансового снимка идут через Kafka (`portfolio.notifications`, `portfolio.snapshots`). Заглушки каталога только в профиле `test`. Детали: `services/gateway/AGENTS.md`, запись в PostgreSQL: `services/domain/AGENTS.md`.
 
 ## Security (ЛР5)
 

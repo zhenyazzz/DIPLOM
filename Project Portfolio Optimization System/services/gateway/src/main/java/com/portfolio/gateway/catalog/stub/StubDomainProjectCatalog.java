@@ -29,9 +29,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
+@Profile("test")
 public class StubDomainProjectCatalog implements DomainProjectCatalog {
 
     static final UUID PORTAL_ID = UUID.fromString("00000000-0000-4000-8000-000000000601");

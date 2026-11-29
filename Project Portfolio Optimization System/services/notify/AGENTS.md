@@ -11,7 +11,7 @@ Email: stub (лог) до W6; доставка не откатывает биз�
 
 Канон: `01_ARCHITECTURE_Portfolio_Optimizer.md` §9.
 
-События от domain и finance notify дальше получает из Kafka. В ЛР3 брокер не подключается: лаба оставляет межсервисный обмен на заглушках.
+События от domain и finance notify читает из Kafka (`portfolio.notifications`) и пишет in-app уведомление. Email остаётся заглушкой в логе.
 
 ## Flyway
 

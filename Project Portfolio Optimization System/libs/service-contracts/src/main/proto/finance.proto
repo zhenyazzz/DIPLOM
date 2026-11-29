@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package portfolio.finance.v1;
+
+option java_multiple_files = true;
+option java_package = "com.portfolio.contracts.finance";
+option java_outer_classname = "FinanceProto";
+
+// Published financial facts. Domain reads them; it does not own them.
+service FinanceService {
+  rpc GetPublishedSnapshot(GetPublishedSnapshotRequest) returns (PublishedSnapshot);
+}
+
+message GetPublishedSnapshotRequest {}
+
+message PublishedSnapshot {
+  string id = 1;
+  string file_id = 2;
+  string sha256 = 3;
+  string published_by = 4;
+  string published_at = 5;
+  string label = 6;
+  string discount_rate = 7;
+}

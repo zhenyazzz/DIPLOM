@@ -14,3 +14,5 @@ OpenAPI-спецификации для согласования API между 
 | [`openapi/notify-v1.yaml`](openapi/notify-v1.yaml) | notify (REST + internal events; WS отдельно) |
 
 Канон границ: `docs/architecture/ARCHITECTURE.md`, полный: `01_ARCHITECTURE_Portfolio_Optimizer.md`.
+
+gRPC и Kafka-payload: `libs/service-contracts` (`identity`, `project_catalog`, `calc`, `finance`, `files`, `events`). Топики: `portfolio.notifications`, `portfolio.snapshots`.
