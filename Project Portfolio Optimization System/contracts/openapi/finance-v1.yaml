@@ -3,41 +3,267 @@ info:
   title: Finance API
   version: 0.1.0
   description: >
-    Owns import sessions, snapshots and cash flows; parses files via FTS and computes NPV.
+    Owns import sessions, snapshots and cash flows.
+    A CSV file is stored through FTS, parsed into cash flows, and published as an immutable snapshot.
+    NPV is Σ CF_t / (1+r)^t with an explicit discount rate. Kafka events are emitted after commit.
 servers:
   - url: /
 paths:
   /api/v1/finance/imports:
     get:
       operationId: listImports
-      summary: List import sessions
+      summary: List import sessions, newest first
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ImportSession'
     post:
       operationId: createImport
-      summary: Upload import (stores file via FTS)
-      responses:
-        '201':
-          description: Created
-  /api/v1/finance/imports/{id}/publish:
-    post:
-      operationId: publishImport
-      summary: Publish immutable financial snapshot
+      summary: Store a CSV in FTS and parse it into an import session
       parameters:
-        - name: id
-          in: path
-          required: true
+        - name: budgetPeriodId
+          in: query
+          required: false
           schema:
             type: string
             format: uuid
+          description: Logical reference to domain.budget_periods.id, without a foreign key
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: >
+                    UTF-8 CSV. Header project_id,period_index,amount.
+                    project_id is a domain project UUID. period_index starts at 0. amount is numeric(19,4).
       responses:
-        '200':
-          description: Snapshot published
-  /api/v1/finance/snapshots:
+        '201':
+          description: Session created. Status is READY_FOR_REVIEW, COMPLETED_WITH_ERRORS, or FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportSession'
+        '400':
+          description: Empty file or unreadable upload
+        '415':
+          description: Content type is not text/csv
+  /api/v1/finance/imports/{id}:
     get:
-      operationId: listSnapshots
-      summary: List financial snapshots
+      operationId: getImport
+      parameters:
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportSession'
+        '404':
+          description: Import session not found
+  /api/v1/finance/imports/{id}/publish:
+    post:
+      operationId: publishImport
+      summary: Publish an immutable snapshot and its cash flows
+      description: >
+        Allowed only from READY_FOR_REVIEW. A repeated call for a PUBLISHED session returns the same snapshot
+        and does not create another one. NPV is computed from the stored cash flows and the given discount rate.
+        After commit the service publishes portfolio.snapshots and portfolio.notifications.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishImportRequest'
+      responses:
+        '200':
+          description: Snapshot published, or the already published snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Snapshot'
+        '409':
+          description: Session is not publishable, or the file hash no longer matches
+  /api/v1/finance/snapshots:
+    get:
+      operationId: listSnapshots
+      summary: List published snapshots, newest first
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Snapshot'
+  /api/v1/finance/snapshots/{id}:
+    get:
+      operationId: getSnapshot
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Snapshot'
+        '404':
+          description: Snapshot not found
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    PublishImportRequest:
+      type: object
+      required: [discountRate]
+      properties:
+        discountRate:
+          type: number
+          description: Explicit annual rate r. Must be greater than -1. Up to 6 decimal places.
+          example: 0.1
+        label:
+          type: string
+          maxLength: 200
+    ImportError:
+      type: object
+      required: [id, code, message]
+      properties:
+        id:
+          type: string
+          format: uuid
+        rowNo:
+          type: integer
+          nullable: true
+        columnName:
+          type: string
+          nullable: true
+        code:
+          type: string
+        message:
+          type: string
+    ImportSession:
+      type: object
+      required: [id, fileId, sha256, status, uploadedBy, createdAt, updatedAt, errors]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileId:
+          type: string
+          format: uuid
+        sha256:
+          type: string
+        status:
+          type: string
+          enum:
+            - UPLOADED
+            - PARSING
+            - VALIDATING
+            - READY_FOR_REVIEW
+            - PUBLISHED
+            - COMPLETED_WITH_ERRORS
+            - REJECTED
+            - FAILED
+        uploadedBy:
+          type: string
+          format: uuid
+        budgetPeriodId:
+          type: string
+          format: uuid
+          nullable: true
+        rowCount:
+          type: integer
+          nullable: true
+        errorCount:
+          type: integer
+          nullable: true
+        publishedSnapshotId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportError'
+    CashFlow:
+      type: object
+      required: [periodIndex, amount]
+      properties:
+        periodIndex:
+          type: integer
+        amount:
+          type: number
+    ProjectCashFlow:
+      type: object
+      required: [projectId, npv, cashFlows]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        npv:
+          type: number
+          description: NPV of this project's cash flows at the snapshot discount rate
+        cashFlows:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashFlow'
+    Snapshot:
+      type: object
+      required: [id, sourceSessionId, fileId, sha256, publishedBy, publishedAt, discountRate, npv, projects]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sourceSessionId:
+          type: string
+          format: uuid
+        fileId:
+          type: string
+          format: uuid
+        sha256:
+          type: string
+        publishedBy:
+          type: string
+          format: uuid
+        publishedAt:
+          type: string
+          format: date-time
+        discountRate:
+          type: number
+        label:
+          type: string
+          nullable: true
+        npv:
+          type: number
+          description: Sum of project NPVs at the snapshot discount rate
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCashFlow'

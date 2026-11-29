@@ -299,7 +299,7 @@ export function ScenarioPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-2 border-t border-hairline pt-3">
                     <Metric label="Бюджет" value={formatMoney(selected.budget)} />
-                    <Metric label="NPV" value={formatMoney(selected.npv)} />
+                    <Metric label="ЧПС" value={formatMoney(selected.npv)} />
                     <Metric label="SAW" value={formatScore(selected.score)} />
                     <Metric
                       label="Статус"

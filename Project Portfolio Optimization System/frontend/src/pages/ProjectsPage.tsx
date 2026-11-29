@@ -1,212 +1,333 @@
-import { useMemo, useState } from "react";
-import { Plus, Search, Upload } from "lucide-react";
-import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
+import { motion } from "motion/react";
+import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
-import { StatusBadge } from "../components/ui/Badge";
-import { PortfolioScene } from "../components/viz/PortfolioScene";
-import {
-  formatMoney,
-  formatScore,
-  portfolioProjects,
-  statusLabel,
-  type SimNode,
-} from "../data/portfolio";
+import { Field, Input } from "../components/ui/Input";
+import { graphql, type ApiError } from "../lib/api";
+import { PROJECT_STATUS_LABEL, money } from "../lib/status";
+import { fadeUp, staggerContainer } from "../lib/motion";
 import { cn } from "../lib/cn";
-import {
-  easeOutExpo,
-  fadeUp,
-  listItem,
-  springSoft,
-  staggerContainer,
-  staggerFast,
-} from "../lib/motion";
+
+type ProjectCard = {
+  id: string;
+  code: string;
+  title: string;
+  description?: string | null;
+  status: string;
+  requestedBudget: string;
+  department: { code: string; name: string };
+  goals: { level: number; goal: { code: string; name: string } }[];
+  initiator?: { displayName: string } | null;
+};
+
+const LIST_QUERY = `
+  query Projects {
+    projects {
+      id code title description status requestedBudget
+      department { code name }
+      goals { level goal { code name } }
+      initiator { displayName }
+    }
+    projectRegistryStats {
+      totalCount
+      totalRequestedBudget
+      byStatus { status count }
+    }
+  }
+`;
+
+const REGISTER = `
+  mutation Register($input: RegisterInitiativeInput!) {
+    registerInitiative(input: $input) {
+      id code status
+    }
+  }
+`;
+
+type Action =
+  | { kind: "submitInitiative" | "startReview" | "completeEvaluation" | "approveForPortfolio" | "archiveInitiative"; id: string }
+  | { kind: "returnForRevision" | "rejectInitiative"; id: string; reason?: string };
 
 export function ProjectsPage() {
-  const [query, setQuery] = useState("");
+  const { user } = useAuth();
+  const [projects, setProjects] = useState<ProjectCard[]>([]);
+  const [stats, setStats] = useState<{ totalCount: number; totalRequestedBudget: string } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({
+    code: "",
+    title: "",
+    description: "",
+    departmentCode: "IT",
+    requestedBudget: "1000000",
+    goalCode: "ALIGN",
+    level: "3",
+  });
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return portfolioProjects;
-    return portfolioProjects.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.id.toLowerCase().includes(q) ||
-        p.department.toLowerCase().includes(q),
-    );
-  }, [query]);
-
-  const nodes = useMemo<SimNode[]>(
-    () =>
-      portfolioProjects.map((p) => ({
-        ...p,
-        selected: p.score >= 0.72,
-        evaluated: true,
-      })),
-    [],
+  const selected = useMemo(
+    () => projects.find((p) => p.id === selectedId) ?? null,
+    [projects, selectedId],
   );
 
-  const budgetSum = portfolioProjects.reduce((s, p) => s + p.budget, 0);
+  const load = useCallback(async () => {
+    const data = await graphql<{
+      projects: ProjectCard[];
+      projectRegistryStats: { totalCount: number; totalRequestedBudget: string };
+    }>(LIST_QUERY);
+    setProjects(data.projects);
+    setStats(data.projectRegistryStats);
+  }, []);
+
+  useEffect(() => {
+    load().catch((err: ApiError) => setError(err.detail ?? "Не удалось загрузить реестр"));
+  }, [load]);
+
+  async function runAction(action: Action) {
+    setBusy(true);
+    setError(null);
+    try {
+      const mutation =
+        action.kind === "returnForRevision" || action.kind === "rejectInitiative"
+          ? `mutation($id: ID!, $reason: String) { ${action.kind}(id: $id, reason: $reason) { id status } }`
+          : `mutation($id: ID!) { ${action.kind}(id: $id) { id status } }`;
+      await graphql(mutation, {
+        id: action.id,
+        ...("reason" in action ? { reason: action.reason } : {}),
+      });
+      await load();
+    } catch (err) {
+      setError((err as ApiError).detail ?? "Операция отклонена");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function register() {
+    if (!user) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await graphql(REGISTER, {
+        input: {
+          code: form.code,
+          title: form.title,
+          description: form.description || null,
+          departmentCode: form.departmentCode,
+          ownerId: user.id,
+          requestedBudget: form.requestedBudget,
+          goals: [{ goalCode: form.goalCode, level: Number(form.level) }],
+        },
+      });
+      setShowForm(false);
+      setForm({ ...form, code: "", title: "", description: "" });
+      await load();
+    } catch (err) {
+      setError((err as ApiError).detail ?? "Не удалось зарегистрировать инициативу");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const canRegister = user?.role === "INITIATOR" || user?.role === "ADMIN";
+  const canReview = user?.role === "EXPERT_ANALYST" || user?.role === "ADMIN";
+  const canDecide = user?.role === "DECISION_MAKER" || user?.role === "ADMIN";
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
-      <motion.div
-        className="min-w-0"
-        variants={staggerContainer}
-        initial="hidden"
-        animate="show"
-      >
-        <motion.div
-          variants={fadeUp}
-          className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6"
-        >
+    <motion.div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]" variants={staggerContainer} initial="hidden" animate="show">
+      <motion.section variants={fadeUp} className="min-w-0">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
           <div>
             <p className="meta mb-3">Реестр</p>
             <h1 className="font-display text-4xl text-paper sm:text-5xl">Проекты</h1>
             <p className="mt-2 text-[15px] text-mute">
-              {portfolioProjects.length} кандидатов в пространстве
+              {stats ? `${stats.totalCount} инициатив · ${money(stats.totalRequestedBudget)}` : "Реестр инициатив"}
             </p>
           </div>
-          <div className="flex gap-2">
-            <Button variant="line">
-              <Upload size={14} />
-              Импорт
-            </Button>
-            <Button>
+          {canRegister && (
+            <Button onClick={() => setShowForm((v) => !v)}>
               <Plus size={14} />
-              Новый
+              Новая инициатива
             </Button>
-          </div>
-        </motion.div>
+          )}
+        </div>
 
-        <motion.div
-          variants={staggerFast}
-          initial="hidden"
-          animate="show"
-          className="mb-4 grid grid-cols-3 overflow-hidden rounded-lg border border-hairline bg-panel"
-        >
-          {[
-            { label: "Реестр", value: String(portfolioProjects.length) },
-            { label: "Σ бюджет", value: formatMoney(budgetSum) },
-            {
-              label: "Ср. SAW",
-              value: formatScore(
-                portfolioProjects.reduce((s, p) => s + p.score, 0) / portfolioProjects.length,
-              ),
-            },
-          ].map((item) => (
-            <motion.div
-              key={item.label}
-              variants={fadeUp}
-              className="border-r border-hairline px-4 py-3.5 last:border-r-0"
-            >
-              <p className="meta">{item.label}</p>
-              <motion.p
-                className="num mt-2 text-xl text-paper"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: easeOutExpo }}
+        {error && <p className="mb-4 text-[14px] text-reject">{error}</p>}
+
+        {showForm && (
+          <div className="mb-5 grid gap-3 rounded-lg border border-hairline bg-panel p-4 sm:grid-cols-2">
+            <Field label="Код" htmlFor="code">
+              <Input id="code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+            </Field>
+            <Field label="Название" htmlFor="title">
+              <Input id="title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            </Field>
+            <Field label="Подразделение" htmlFor="dept">
+              <select
+                id="dept"
+                className="h-11 w-full rounded-md border border-hairline-strong bg-panel px-3 text-paper"
+                value={form.departmentCode}
+                onChange={(e) => setForm({ ...form, departmentCode: e.target.value })}
               >
-                {item.value}
-              </motion.p>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        <motion.div variants={fadeUp} className="relative mb-3">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-mute" />
-          <Input
-            className="pl-9"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Код, название, подразделение"
-          />
-        </motion.div>
-
-        <motion.div
-          variants={fadeUp}
-          className="overflow-hidden rounded-lg border border-hairline bg-panel"
-        >
-          <LayoutGroup>
-            <div className="max-h-[54vh] overflow-auto">
-              <AnimatePresence mode="popLayout" initial={false}>
-                {rows.map((project) => {
-                  const active = selectedId === project.id;
-                  return (
-                    <motion.button
-                      key={project.id}
-                      type="button"
-                      layout
-                      variants={listItem}
-                      initial="hidden"
-                      animate="show"
-                      exit={{ opacity: 0, height: 0, margin: 0, paddingTop: 0, paddingBottom: 0 }}
-                      transition={springSoft}
-                      whileHover={{ backgroundColor: "color-mix(in srgb, var(--color-panel-2) 70%, transparent)" }}
-                      onClick={() => setSelectedId(active ? null : project.id)}
-                      className={cn(
-                        "relative flex w-full items-center gap-4 border-b border-hairline px-4 py-3.5 text-left last:border-b-0",
-                        active ? "bg-accent-soft" : "",
-                      )}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="project-active-bar"
-                          className="absolute top-2 bottom-2 left-0 w-0.5 rounded-full bg-accent"
-                          transition={springSoft}
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11px] text-accent">{project.id}</span>
-                          <StatusBadge status={project.status} label={statusLabel[project.status]} />
-                        </div>
-                        <p className="mt-1 truncate text-[15px] font-medium text-paper">
-                          {project.name}
-                        </p>
-                        <p className="mt-0.5 text-[12px] text-mute">
-                          {project.department} · {project.owner}
-                        </p>
-                      </div>
-                      <div className="hidden shrink-0 text-right sm:block">
-                        <p className="num text-[13px] text-paper">{formatMoney(project.budget)}</p>
-                        <p className="num mt-1 text-[11px] text-mute">
-                          SAW {formatScore(project.score)} · NPV {formatMoney(project.npv)}
-                        </p>
-                      </div>
-                    </motion.button>
-                  );
-                })}
-              </AnimatePresence>
+                <option value="IT">IT</option>
+                <option value="FIN">FIN</option>
+                <option value="OPS">OPS</option>
+              </select>
+            </Field>
+            <Field label="Бюджет" htmlFor="budget">
+              <Input
+                id="budget"
+                value={form.requestedBudget}
+                onChange={(e) => setForm({ ...form, requestedBudget: e.target.value })}
+              />
+            </Field>
+            <Field label="Цель" htmlFor="goal">
+              <select
+                id="goal"
+                className="h-11 w-full rounded-md border border-hairline-strong bg-panel px-3 text-paper"
+                value={form.goalCode}
+                onChange={(e) => setForm({ ...form, goalCode: e.target.value })}
+              >
+                <option value="ALIGN">ALIGN</option>
+                <option value="VALUE">VALUE</option>
+                <option value="RISK">RISK</option>
+              </select>
+            </Field>
+            <Field label="Уровень вклада 1–5" htmlFor="level">
+              <Input id="level" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })} />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Описание" htmlFor="desc">
+                <Input
+                  id="desc"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+              </Field>
             </div>
-          </LayoutGroup>
-        </motion.div>
-      </motion.div>
+            <div className="sm:col-span-2">
+              <Button disabled={busy || !form.code || !form.title} onClick={register}>
+                Зарегистрировать
+              </Button>
+            </div>
+          </div>
+        )}
 
-      <motion.aside
-        initial={{ opacity: 0, x: 18 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.12, duration: 0.55, ease: easeOutExpo }}
-        className="relative min-h-[440px] overflow-hidden rounded-xl border border-hairline bg-ink xl:min-h-[680px]"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35, duration: 0.4 }}
-          className="absolute top-3 left-3 z-10 rounded-md bg-black/70 px-2.5 py-1 backdrop-blur-sm"
-        >
-          <p className="meta !normal-case !tracking-normal">Пространственный реестр</p>
-        </motion.div>
-        <PortfolioScene
-          nodes={nodes}
-          stage="normalize"
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          className="h-full min-h-[440px] xl:min-h-[680px]"
-        />
+        <div className="overflow-hidden rounded-lg border border-hairline bg-panel">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-hairline text-mute">
+              <tr>
+                <th className="px-4 py-3 font-medium">Код</th>
+                <th className="px-4 py-3 font-medium">Название</th>
+                <th className="px-4 py-3 font-medium">Статус</th>
+                <th className="px-4 py-3 font-medium">Бюджет</th>
+              </tr>
+            </thead>
+            <tbody>
+              {projects.map((project) => (
+                <tr
+                  key={project.id}
+                  className={cn(
+                    "cursor-pointer border-b border-hairline last:border-0 hover:bg-panel-2/60",
+                    selectedId === project.id && "bg-panel-2",
+                  )}
+                  onClick={() => setSelectedId(project.id)}
+                >
+                  <td className="px-4 py-3 font-mono text-[12px] text-accent">{project.code}</td>
+                  <td className="px-4 py-3 text-paper">{project.title}</td>
+                  <td className="px-4 py-3 text-dim">
+                    {PROJECT_STATUS_LABEL[project.status] ?? project.status}
+                  </td>
+                  <td className="px-4 py-3 text-dim">{money(project.requestedBudget)}</td>
+                </tr>
+              ))}
+              {projects.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-mute">
+                    Реестр пуст
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </motion.section>
+
+      <motion.aside variants={fadeUp} className="rounded-xl border border-hairline bg-panel p-5 sm:p-6">
+        {!selected ? (
+          <p className="text-[14px] text-mute">Выберите инициативу в реестре.</p>
+        ) : (
+          <div className="space-y-4">
+            <div>
+              <p className="meta mb-2">{selected.code}</p>
+              <h2 className="font-display text-2xl text-paper">{selected.title}</h2>
+              <p className="mt-2 text-[14px] text-dim">
+                {PROJECT_STATUS_LABEL[selected.status] ?? selected.status} · {selected.department.name}
+              </p>
+            </div>
+            {selected.description && <p className="text-[14px] text-dim">{selected.description}</p>}
+            <p className="text-[14px] text-paper">Запрос: {money(selected.requestedBudget)}</p>
+            <ul className="space-y-1 text-[13px] text-mute">
+              {selected.goals.map((g) => (
+                <li key={g.goal.code}>
+                  {g.goal.name} · уровень {g.level}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2 border-t border-hairline pt-4">
+              {canRegister && selected.status === "DRAFT" && (
+                <Button disabled={busy} onClick={() => runAction({ kind: "submitInitiative", id: selected.id })}>
+                  Подать
+                </Button>
+              )}
+              {canReview && selected.status === "SUBMITTED" && (
+                <Button disabled={busy} onClick={() => runAction({ kind: "startReview", id: selected.id })}>
+                  На экспертизу
+                </Button>
+              )}
+              {canReview && selected.status === "UNDER_REVIEW" && (
+                <Button disabled={busy} onClick={() => runAction({ kind: "completeEvaluation", id: selected.id })}>
+                  Завершить оценку
+                </Button>
+              )}
+              {canDecide && selected.status === "EVALUATED" && (
+                <>
+                  <Button disabled={busy} onClick={() => runAction({ kind: "approveForPortfolio", id: selected.id })}>
+                    В портфель
+                  </Button>
+                  <Button
+                    variant="line"
+                    disabled={busy}
+                    onClick={() =>
+                      runAction({ kind: "returnForRevision", id: selected.id, reason: "Нужна доработка" })
+                    }
+                  >
+                    На доработку
+                  </Button>
+                  <Button
+                    variant="danger"
+                    disabled={busy}
+                    onClick={() => runAction({ kind: "rejectInitiative", id: selected.id, reason: "Отклонено" })}
+                  >
+                    Отклонить
+                  </Button>
+                </>
+              )}
+              {user?.role === "ADMIN" && selected.status !== "ARCHIVED" && (
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => runAction({ kind: "archiveInitiative", id: selected.id })}
+                >
+                  Архив
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
       </motion.aside>
-    </div>
+    </motion.div>
   );
 }

@@ -121,7 +121,11 @@ const NAMES = [
 ];
 
 function money(n: number) {
-  return n.toLocaleString("ru-RU");
+  return new Intl.NumberFormat("be-BY", {
+    style: "currency",
+    currency: "BYN",
+    maximumFractionDigits: 0,
+  }).format(n);
 }
 
 function seeded(i: number) {

@@ -1,18 +1,24 @@
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { useAuth } from "../../auth/AuthContext";
 import { ThemeToggle } from "../ui/ThemeToggle";
+import { initialsOf, roleLabel } from "../../lib/api";
 import { cn } from "../../lib/cn";
-import { currentUser } from "../../data/profile";
 import { easeOutExpo, pageTransition, springSoft } from "../../lib/motion";
-
-const links = [
-  { to: "/projects", label: "Проекты" },
-  { to: "/scoring", label: "Оценки" },
-  { to: "/scenario", label: "Оптимизация" },
-];
 
 export function AppShell() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
+  const links = [
+    { to: "/projects", label: "Проекты" },
+    { to: "/finance", label: "Финансы" },
+    { to: "/scoring", label: "Оценки" },
+    { to: "/scenario", label: "Оптимизация" },
+    { to: "/notifications", label: "Уведомления" },
+    ...(user?.role === "ADMIN" ? [{ to: "/admin", label: "Админ" }] : []),
+  ];
 
   return (
     <div className="min-h-svh bg-black text-dim">
@@ -36,14 +42,14 @@ export function AppShell() {
           </NavLink>
 
           <LayoutGroup id="app-nav">
-            <nav className="flex items-center gap-1" aria-label="Разделы">
+            <nav className="flex items-center gap-1 overflow-x-auto" aria-label="Разделы">
               {links.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
                   className={({ isActive }) =>
                     cn(
-                      "relative rounded-md px-3.5 py-1.5 text-[14px] font-medium tracking-[-0.01em]",
+                      "relative shrink-0 rounded-md px-3.5 py-1.5 text-[14px] font-medium tracking-[-0.01em]",
                       isActive ? "text-paper" : "text-mute hover:text-paper",
                     )
                   }
@@ -77,21 +83,29 @@ export function AppShell() {
               data-cursor-label="Профиль"
               className={cn(
                 "group flex items-center gap-2.5 rounded-md px-1.5 py-1 transition-colors",
-                location.pathname === "/profile"
-                  ? "bg-panel-2"
-                  : "hover:bg-panel-2/70",
+                location.pathname === "/profile" ? "bg-panel-2" : "hover:bg-panel-2/70",
               )}
             >
               <span className="grid size-7 place-items-center rounded-md border border-hairline bg-ink font-mono text-[10px] tracking-tight text-accent">
-                {currentUser.initials}
+                {initialsOf(user?.displayName ?? "?")}
               </span>
               <div className="hidden text-right sm:block">
                 <p className="text-[13px] font-medium text-paper transition-colors group-hover:text-accent">
-                  {currentUser.shortName}
+                  {user?.displayName}
                 </p>
-                <p className="text-[11px] text-mute">{currentUser.role}</p>
+                <p className="text-[11px] text-mute">{user ? roleLabel(user.role) : ""}</p>
               </div>
             </Link>
+            <button
+              type="button"
+              className="hidden text-[12px] text-mute hover:text-paper md:inline"
+              onClick={async () => {
+                await logout();
+                navigate("/");
+              }}
+            >
+              Выйти
+            </button>
           </motion.div>
         </div>
       </motion.header>
