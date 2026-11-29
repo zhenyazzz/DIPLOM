@@ -1,4 +1,4 @@
-package com.portfolio.domain.scoring;
+package com.portfolio.domain.scoring.service.impl;
 
 import com.portfolio.domain.api.scoring.dto.CriterionResponse;
 import com.portfolio.domain.api.scoring.dto.ModelWeightResponse;
@@ -8,6 +8,13 @@ import com.portfolio.domain.scoring.entity.CriterionEntity;
 import com.portfolio.domain.scoring.entity.ModelWeightEntity;
 import com.portfolio.domain.scoring.entity.ProjectScoreEntity;
 import com.portfolio.domain.scoring.entity.ScoringModelEntity;
+import com.portfolio.domain.scoring.repository.CriterionRepository;
+import com.portfolio.domain.scoring.repository.ModelWeightRepository;
+import com.portfolio.domain.scoring.repository.ProjectScoreRepository;
+import com.portfolio.domain.scoring.repository.ScoringModelRepository;
+import com.portfolio.domain.scoring.service.ScoringQueryService;
+import com.portfolio.domain.scoring.support.ScoreMappings;
+import com.portfolio.domain.scoring.support.ScoringExceptions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class ScoringQueryService {
+public class ScoringQueryServiceImpl implements ScoringQueryService {
 
     private final CriterionRepository criteria;
     private final ScoringModelRepository models;

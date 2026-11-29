@@ -1,4 +1,4 @@
-package com.portfolio.domain.scoring;
+package com.portfolio.domain.scoring.support;
 
 import com.portfolio.domain.api.scoring.dto.CriterionContributionResponse;
 import com.portfolio.domain.api.scoring.dto.ProjectScoreResponse;
@@ -7,11 +7,11 @@ import com.portfolio.domain.scoring.entity.ProjectScoreEntity;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-final class ScoreMappings {
+public final class ScoreMappings {
 
     private ScoreMappings() {}
 
-    static ProjectScoreResponse toResponse(ProjectScoreEntity entity) {
+    public static ProjectScoreResponse toResponse(ProjectScoreEntity entity) {
         return new ProjectScoreResponse(
                 entity.getId(),
                 entity.getProjectId(),

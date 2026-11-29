@@ -1,4 +1,4 @@
-package com.portfolio.domain.scoring;
+package com.portfolio.domain.scoring.repository;
 
 import com.portfolio.domain.scoring.entity.AssessmentEntity;
 import java.util.Collection;

@@ -1,4 +1,4 @@
-package com.portfolio.domain.scoring;
+package com.portfolio.domain.scoring.service.impl;
 
 import com.portfolio.contracts.calc.SawAlternative;
 import com.portfolio.contracts.calc.SawCriterion;
@@ -8,13 +8,24 @@ import com.portfolio.contracts.calc.SawScore;
 import com.portfolio.domain.api.scoring.dto.CalculateScoresRequest;
 import com.portfolio.domain.api.scoring.dto.ProjectScoreResponse;
 import com.portfolio.domain.integration.CalcClient;
-import com.portfolio.domain.project.ProjectRepository;
+import com.portfolio.domain.project.repository.ProjectRepository;
 import com.portfolio.domain.scoring.entity.AssessmentEntity;
 import com.portfolio.domain.scoring.entity.CriterionContributionDocument;
 import com.portfolio.domain.scoring.entity.CriterionEntity;
 import com.portfolio.domain.scoring.entity.ModelWeightEntity;
 import com.portfolio.domain.scoring.entity.ProjectScoreEntity;
 import com.portfolio.domain.scoring.entity.ScoringModelEntity;
+import com.portfolio.domain.scoring.repository.AssessmentRepository;
+import com.portfolio.domain.scoring.repository.CriterionRepository;
+import com.portfolio.domain.scoring.repository.ModelWeightRepository;
+import com.portfolio.domain.scoring.repository.ProjectScoreRepository;
+import com.portfolio.domain.scoring.repository.ScoringModelRepository;
+import com.portfolio.domain.scoring.service.ScoreCalculationService;
+import com.portfolio.domain.scoring.support.AssessmentStatuses;
+import com.portfolio.domain.scoring.support.MinMaxNormalization;
+import com.portfolio.domain.scoring.support.ScoreFingerprint;
+import com.portfolio.domain.scoring.support.ScoreMappings;
+import com.portfolio.domain.scoring.support.ScoringExceptions;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import java.math.BigDecimal;
@@ -35,7 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class ScoreCalculationService {
+public class ScoreCalculationServiceImpl implements ScoreCalculationService {
 
     private static final String METHOD_SAW = "SAW";
     private static final String STATUS_ACTIVE = "ACTIVE";

@@ -2,7 +2,7 @@ package com.portfolio.domain.scoring.web;
 
 import com.portfolio.domain.api.scoring.CriteriaApi;
 import com.portfolio.domain.api.scoring.dto.CriterionResponse;
-import com.portfolio.domain.scoring.ScoringQueryService;
+import com.portfolio.domain.scoring.service.ScoringQueryService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RestController;

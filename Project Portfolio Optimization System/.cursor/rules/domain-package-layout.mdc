@@ -1,0 +1,45 @@
+---
+description: Domain BC package layout — entity/repository/service(+impl)/support/web
+globs: services/domain/**/*.java
+alwaysApply: false
+---
+
+# Domain package layout
+
+Каждый bounded context в `domain-impl` (`project`, `scoring`, `reference`, `portfolio`, …) держит **фиксированные** подпакеты:
+
+```
+{bc}/
+  entity/           # JPA entity, embeddable, composite id
+  repository/       # Spring Data JpaRepository
+  service/          # только интерфейсы прикладных сервисов
+  service/impl/     # @Service реализации (*ServiceImpl)
+  support/          # статусы, маппинги, fingerprint, исключения BC — не сервисы
+  web/              # REST controllers (implements domain-api)
+```
+
+## Правила
+
+- Не клади repository/service в корень `{bc}/`.
+- У каждого прикладного сервиса: интерфейс `FooService` + `FooServiceImpl`.
+- Инжектируй **интерфейс**, не `*Impl` (controllers, gRPC, другие сервисы, тесты через mock интерфейса).
+- Реализация: `@Service` + `@RequiredArgsConstructor` на `*ServiceImpl`.
+- Порты наружу (Kafka publisher и т.п.) — интерфейс в `{bc}/service` или `{bc}/support`; адаптер может жить в `messaging/` / `integration/`.
+- Helpers без Spring bean-логики use-case → `support/`, не `service/`.
+- Lombok: entity `@Getter/@Setter/@NoArgsConstructor`; service/controller `@RequiredArgsConstructor`; DTO = `record`.
+
+```java
+// ❌ BAD — сервис-класс без интерфейса в корне пакета
+package com.portfolio.domain.scoring;
+@Service
+public class AssessmentService { ... }
+
+// ✅ GOOD
+package com.portfolio.domain.scoring.service;
+public interface AssessmentService { ... }
+
+package com.portfolio.domain.scoring.service.impl;
+@Service
+@RequiredArgsConstructor
+public class AssessmentServiceImpl implements AssessmentService { ... }
+```

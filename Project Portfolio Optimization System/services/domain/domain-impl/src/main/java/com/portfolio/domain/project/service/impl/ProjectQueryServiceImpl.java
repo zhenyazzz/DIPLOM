@@ -1,4 +1,4 @@
-package com.portfolio.domain.project;
+package com.portfolio.domain.project.service.impl;
 
 import com.portfolio.domain.api.project.dto.DepartmentBudgetStatResponse;
 import com.portfolio.domain.api.project.dto.DepartmentSummaryResponse;
@@ -11,9 +11,13 @@ import com.portfolio.domain.api.project.dto.StrategicGoalSummaryResponse;
 import com.portfolio.domain.error.DomainException;
 import com.portfolio.domain.project.entity.ProjectEntity;
 import com.portfolio.domain.project.entity.ProjectGoalEntity;
-import com.portfolio.domain.reference.StrategicGoalRepository;
+import com.portfolio.domain.project.repository.ProjectGoalRepository;
+import com.portfolio.domain.project.repository.ProjectRepository;
+import com.portfolio.domain.project.service.ProjectQueryService;
+import com.portfolio.domain.project.support.ProjectStatuses;
 import com.portfolio.domain.reference.entity.DepartmentEntity;
 import com.portfolio.domain.reference.entity.StrategicGoalEntity;
+import com.portfolio.domain.reference.repository.StrategicGoalRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -34,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class ProjectQueryService {
+public class ProjectQueryServiceImpl implements ProjectQueryService {
 
     private final ProjectRepository projects;
     private final ProjectGoalRepository goals;

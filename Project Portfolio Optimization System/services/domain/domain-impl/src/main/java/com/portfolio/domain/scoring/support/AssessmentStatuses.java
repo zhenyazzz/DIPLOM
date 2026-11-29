@@ -1,4 +1,4 @@
-package com.portfolio.domain.scoring;
+package com.portfolio.domain.scoring.support;
 
 public final class AssessmentStatuses {
 

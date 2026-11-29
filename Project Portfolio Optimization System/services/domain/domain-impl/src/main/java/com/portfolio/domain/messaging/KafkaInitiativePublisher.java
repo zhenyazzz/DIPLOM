@@ -4,7 +4,7 @@ import com.portfolio.contracts.PortfolioEvents;
 import com.portfolio.contracts.Topics;
 import com.portfolio.contracts.events.NotificationEvent;
 import com.portfolio.domain.api.project.dto.ProjectCardResponse;
-import com.portfolio.domain.project.ProjectEventPublisher;
+import com.portfolio.domain.project.service.ProjectEventPublisher;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

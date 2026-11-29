@@ -18,13 +18,22 @@ import com.portfolio.domain.api.scoring.dto.CalculateScoresRequest;
 import com.portfolio.domain.api.scoring.dto.ProjectScoreResponse;
 import com.portfolio.domain.error.DomainException;
 import com.portfolio.domain.integration.CalcClient;
-import com.portfolio.domain.project.ProjectRepository;
+import com.portfolio.domain.project.repository.ProjectRepository;
 import com.portfolio.domain.scoring.entity.AssessmentEntity;
 import com.portfolio.domain.scoring.entity.CriterionEntity;
 import com.portfolio.domain.scoring.entity.ModelWeightEntity;
 import com.portfolio.domain.scoring.entity.ModelWeightId;
 import com.portfolio.domain.scoring.entity.ProjectScoreEntity;
 import com.portfolio.domain.scoring.entity.ScoringModelEntity;
+import com.portfolio.domain.scoring.repository.AssessmentRepository;
+import com.portfolio.domain.scoring.repository.CriterionRepository;
+import com.portfolio.domain.scoring.repository.ModelWeightRepository;
+import com.portfolio.domain.scoring.repository.ProjectScoreRepository;
+import com.portfolio.domain.scoring.repository.ScoringModelRepository;
+import com.portfolio.domain.scoring.service.ScoreCalculationService;
+import com.portfolio.domain.scoring.service.impl.ScoreCalculationServiceImpl;
+import com.portfolio.domain.scoring.support.AssessmentStatuses;
+import com.portfolio.domain.scoring.support.ScoreFingerprint;
 import io.grpc.Status;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -78,7 +87,7 @@ class ScoreCalculationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ScoreCalculationService(models, weights, criteria, assessments, projects, scores, calcClient);
+        service = new ScoreCalculationServiceImpl(models, weights, criteria, assessments, projects, scores, calcClient);
     }
 
     @Test

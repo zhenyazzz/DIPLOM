@@ -1,4 +1,4 @@
-package com.portfolio.domain.reference;
+package com.portfolio.domain.reference.repository;
 
 import com.portfolio.domain.reference.entity.StrategicGoalEntity;
 import java.util.Optional;

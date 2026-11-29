@@ -1,4 +1,4 @@
-package com.portfolio.domain.scoring;
+package com.portfolio.domain.scoring.support;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -10,13 +10,13 @@ import java.util.List;
  * (8, half up). When min equals max every alternative normalizes to 1. Calc returns only the
  * weighted contribution, so domain fills this term from the same matrix it sent.
  */
-final class MinMaxNormalization {
+public final class MinMaxNormalization {
 
     static final int SCALE = 8;
 
     private MinMaxNormalization() {}
 
-    static List<List<BigDecimal>> normalize(List<List<BigDecimal>> matrix, List<Boolean> maximize) {
+    public static List<List<BigDecimal>> normalize(List<List<BigDecimal>> matrix, List<Boolean> maximize) {
         if (matrix.isEmpty()) {
             return List.of();
         }

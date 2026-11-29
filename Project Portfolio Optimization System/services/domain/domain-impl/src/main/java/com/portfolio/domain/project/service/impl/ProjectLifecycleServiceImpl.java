@@ -1,4 +1,4 @@
-package com.portfolio.domain.project;
+package com.portfolio.domain.project.service.impl;
 
 import com.portfolio.domain.api.project.dto.GoalContributionInput;
 import com.portfolio.domain.api.project.dto.ProjectCardResponse;
@@ -7,11 +7,17 @@ import com.portfolio.domain.error.DomainException;
 import com.portfolio.domain.project.entity.ProjectEntity;
 import com.portfolio.domain.project.entity.ProjectGoalEntity;
 import com.portfolio.domain.project.entity.ProjectGoalId;
-import com.portfolio.domain.reference.DepartmentRepository;
-import com.portfolio.domain.reference.StrategicGoalRepository;
+import com.portfolio.domain.project.repository.ProjectGoalRepository;
+import com.portfolio.domain.project.repository.ProjectRepository;
+import com.portfolio.domain.project.service.ProjectEventPublisher;
+import com.portfolio.domain.project.service.ProjectLifecycleService;
+import com.portfolio.domain.project.service.ProjectQueryService;
+import com.portfolio.domain.project.support.ProjectStatuses;
 import com.portfolio.domain.reference.entity.DepartmentEntity;
 import com.portfolio.contracts.PortfolioEvents;
 import com.portfolio.domain.reference.entity.StrategicGoalEntity;
+import com.portfolio.domain.reference.repository.DepartmentRepository;
+import com.portfolio.domain.reference.repository.StrategicGoalRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashSet;
@@ -30,7 +36,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class ProjectLifecycleService {
+public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
 
     private static final Set<String> SUBMIT_FROM = Set.of(ProjectStatuses.DRAFT, ProjectStatuses.RETURNED_FOR_REVISION);
     private static final Set<String> START_REVIEW_FROM = Set.of(ProjectStatuses.SUBMITTED);

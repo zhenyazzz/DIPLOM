@@ -4,7 +4,7 @@ import com.portfolio.common.security.context.SecuritySupport;
 import com.portfolio.domain.api.scoring.AssessmentApi;
 import com.portfolio.domain.api.scoring.dto.AssessmentResponse;
 import com.portfolio.domain.api.scoring.dto.UpsertAssessmentRequest;
-import com.portfolio.domain.scoring.AssessmentService;
+import com.portfolio.domain.scoring.service.AssessmentService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

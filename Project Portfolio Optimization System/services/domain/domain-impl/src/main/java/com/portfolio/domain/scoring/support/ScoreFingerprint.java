@@ -1,4 +1,4 @@
-package com.portfolio.domain.scoring;
+package com.portfolio.domain.scoring.support;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
