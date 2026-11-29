@@ -4,7 +4,7 @@ import com.portfolio.domain.api.project.ProjectCommandApi;
 import com.portfolio.domain.api.project.dto.ProjectCardResponse;
 import com.portfolio.domain.api.project.dto.RegisterProjectRequest;
 import com.portfolio.domain.api.project.dto.StatusReasonRequest;
-import com.portfolio.domain.project.ProjectLifecycleService;
+import com.portfolio.domain.project.service.ProjectLifecycleService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RestController;

@@ -33,3 +33,7 @@
 ## Lombok
 
 Сущности — `@Getter`, `@Setter`, `@NoArgsConstructor`. Сервисы и контроллеры — `@RequiredArgsConstructor`. Неизменяемые DTO — `record`. `@Value` не используй.
+
+## Domain package layout
+
+В `services/domain` каждый BC (`project`, `scoring`, `reference`, `portfolio`, …): `entity/` · `repository/` · `service/` (интерфейсы) · `service/impl/` (`*ServiceImpl`) · `support/` · `web/`. Детали — `services/domain/AGENTS.md` и `.cursor/rules/domain-package-layout.mdc`.

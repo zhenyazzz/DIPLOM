@@ -13,10 +13,16 @@ import com.portfolio.domain.api.project.dto.RegisterProjectRequest;
 import com.portfolio.domain.error.DomainException;
 import com.portfolio.domain.project.entity.ProjectEntity;
 import com.portfolio.domain.project.entity.ProjectGoalEntity;
-import com.portfolio.domain.reference.DepartmentRepository;
-import com.portfolio.domain.reference.StrategicGoalRepository;
+import com.portfolio.domain.project.repository.ProjectGoalRepository;
+import com.portfolio.domain.project.repository.ProjectRepository;
+import com.portfolio.domain.project.service.ProjectEventPublisher;
+import com.portfolio.domain.project.service.ProjectQueryService;
+import com.portfolio.domain.project.service.impl.ProjectLifecycleServiceImpl;
+import com.portfolio.domain.project.support.ProjectStatuses;
 import com.portfolio.domain.reference.entity.DepartmentEntity;
 import com.portfolio.domain.reference.entity.StrategicGoalEntity;
+import com.portfolio.domain.reference.repository.DepartmentRepository;
+import com.portfolio.domain.reference.repository.StrategicGoalRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -57,7 +63,7 @@ class ProjectLifecycleServiceTest {
     private ProjectEventPublisher events;
 
     @InjectMocks
-    private ProjectLifecycleService service;
+    private ProjectLifecycleServiceImpl service;
 
     @Test
     void happyPathDraftToApproved() {

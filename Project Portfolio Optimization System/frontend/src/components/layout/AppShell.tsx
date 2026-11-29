@@ -7,6 +7,7 @@ import { easeOutExpo, pageTransition, springSoft } from "../../lib/motion";
 
 const links = [
   { to: "/projects", label: "Проекты" },
+  { to: "/scoring", label: "Оценки" },
   { to: "/scenario", label: "Оптимизация" },
 ];
 
