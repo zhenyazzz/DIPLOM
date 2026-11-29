@@ -23,6 +23,11 @@ spring:
     default-schema: finance
     create-schemas: true
     locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
 
 portfolio:
   security:
@@ -32,6 +37,9 @@ portfolio:
       - GET:/actuator/health
 
 finance:
+  grpc:
+    port: ${FINANCE_GRPC_PORT:9082}
+    fts: ${FTS_GRPC:localhost:9083}
   clients:
     fts-url: ${FTS_URL:http://localhost:8083}
     notify-url: ${NOTIFY_URL:http://localhost:8087}

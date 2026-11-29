@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package portfolio.domain.v1;
+
+option java_multiple_files = true;
+option java_package = "com.portfolio.contracts.domain";
+option java_outer_classname = "ProjectCatalogProto";
+
+// Initiative registry and lifecycle. Business rules stay in the domain service.
+service ProjectCatalogService {
+  rpc GetProject(ProjectId) returns (ProjectView);
+  rpc ListProjects(ProjectFilter) returns (ProjectList);
+  rpc Stats(ProjectFilter) returns (ProjectStats);
+  rpc RegisterInitiative(RegisterInitiativeRequest) returns (ProjectView);
+  rpc Submit(ProjectId) returns (ProjectView);
+  rpc StartReview(ProjectId) returns (ProjectView);
+  rpc CompleteEvaluation(ProjectId) returns (ProjectView);
+  rpc Approve(ProjectId) returns (ProjectView);
+  rpc ReturnForRevision(StatusReason) returns (ProjectView);
+  rpc Reject(StatusReason) returns (ProjectView);
+  rpc Archive(ProjectId) returns (ProjectView);
+}
+
+message ProjectId {
+  string id = 1;
+}
+
+message StatusReason {
+  string id = 1;
+  string reason = 2;
+}
+
+message RegisterInitiativeRequest {
+  string code = 1;
+  string title = 2;
+  string description = 3;
+  string department_code = 4;
+  string owner_id = 5;
+  string requested_budget = 6;
+  repeated GoalContribution goals = 7;
+}
+
+message GoalContribution {
+  string goal_code = 1;
+  int32 level = 2;
+}
+
+message ProjectFilter {
+  string status = 1;
+  repeated string statuses = 2;
+  string department_code = 3;
+  string min_budget = 4;
+  string max_budget = 5;
+  string goal_code = 6;
+  bool exclude_archived = 7;
+}
+
+message ProjectView {
+  string id = 1;
+  string code = 2;
+  string title = 3;
+  string description = 4;
+  string status = 5;
+  string requested_budget = 6;
+  Department department = 7;
+  string owner_id = 8;
+  repeated ProjectGoal goals = 9;
+}
+
+message Department {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+}
+
+message ProjectGoal {
+  string goal_id = 1;
+  string goal_code = 2;
+  string goal_name = 3;
+  int32 level = 4;
+}
+
+message ProjectList {
+  repeated ProjectView projects = 1;
+}
+
+message ProjectStats {
+  int64 total_count = 1;
+  repeated StatusCount by_status = 2;
+  string total_requested_budget = 3;
+  repeated DepartmentBudget budgets = 4;
+}
+
+message StatusCount {
+  string status = 1;
+  int64 count = 2;
+}
+
+message DepartmentBudget {
+  string department_code = 1;
+  string total_requested_budget = 2;
+}

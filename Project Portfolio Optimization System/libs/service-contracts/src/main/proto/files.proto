@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package portfolio.fts.v1;
+
+option java_multiple_files = true;
+option java_package = "com.portfolio.contracts.fts";
+option java_outer_classname = "FilesProto";
+
+// Internal file transfer. Browsers never call this service.
+service FileTransferService {
+  rpc Upload(UploadFileRequest) returns (FileMetadata);
+  rpc GetMetadata(FileId) returns (FileMetadata);
+  rpc Download(FileId) returns (FileContent);
+  rpc CreateDownloadUrl(FileId) returns (DownloadUrl);
+  rpc Delete(DeleteFileRequest) returns (DeleteFileResponse);
+}
+
+message FileId {
+  string id = 1;
+}
+
+message UploadFileRequest {
+  string bucket = 1;
+  string original_name = 2;
+  string content_type = 3;
+  bytes content = 4;
+  string owner_id = 5;
+}
+
+message FileMetadata {
+  string id = 1;
+  string bucket = 2;
+  string original_name = 3;
+  string content_type = 4;
+  int64 size = 5;
+  string sha256 = 6;
+  string owner_id = 7;
+  string created_at = 8;
+}
+
+message FileContent {
+  FileMetadata metadata = 1;
+  bytes content = 2;
+}
+
+message DownloadUrl {
+  string url = 1;
+  string expires_at = 2;
+}
+
+message DeleteFileRequest {
+  string id = 1;
+  string actor_id = 2;
+  bool admin = 3;
+}
+
+message DeleteFileResponse {}

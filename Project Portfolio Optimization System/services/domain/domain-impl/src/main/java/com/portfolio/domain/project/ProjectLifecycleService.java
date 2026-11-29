@@ -10,6 +10,7 @@ import com.portfolio.domain.project.entity.ProjectGoalId;
 import com.portfolio.domain.reference.DepartmentRepository;
 import com.portfolio.domain.reference.StrategicGoalRepository;
 import com.portfolio.domain.reference.entity.DepartmentEntity;
+import com.portfolio.contracts.PortfolioEvents;
 import com.portfolio.domain.reference.entity.StrategicGoalEntity;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -23,6 +24,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 @RequiredArgsConstructor
@@ -43,6 +46,7 @@ public class ProjectLifecycleService {
     private final DepartmentRepository departments;
     private final StrategicGoalRepository strategicGoals;
     private final ProjectQueryService queries;
+    private final ProjectEventPublisher events;
 
     public ProjectCardResponse register(RegisterProjectRequest request) {
         validateRegister(request);
@@ -81,35 +85,66 @@ public class ProjectLifecycleService {
                 })
                 .toList();
         goals.saveAll(links);
-        return queries.get(id);
+        ProjectCardResponse card = queries.get(id);
+        publish(card, PortfolioEvents.INITIATIVE_REGISTERED, null);
+        return card;
     }
 
     public ProjectCardResponse submit(UUID id) {
-        return transition(id, SUBMIT_FROM, ProjectStatuses.SUBMITTED, project -> project.setSubmittedAt(Instant.now()));
+        ProjectCardResponse card =
+                transition(id, SUBMIT_FROM, ProjectStatuses.SUBMITTED, project -> project.setSubmittedAt(Instant.now()));
+        publish(card, PortfolioEvents.INITIATIVE_SUBMITTED, null);
+        return card;
     }
 
     public ProjectCardResponse startReview(UUID id) {
-        return transition(id, START_REVIEW_FROM, ProjectStatuses.UNDER_REVIEW, null);
+        ProjectCardResponse card = transition(id, START_REVIEW_FROM, ProjectStatuses.UNDER_REVIEW, null);
+        publish(card, PortfolioEvents.INITIATIVE_REVIEW_STARTED, null);
+        return card;
     }
 
     public ProjectCardResponse completeEvaluation(UUID id) {
-        return transition(id, COMPLETE_EVALUATION_FROM, ProjectStatuses.EVALUATED, null);
+        ProjectCardResponse card = transition(id, COMPLETE_EVALUATION_FROM, ProjectStatuses.EVALUATED, null);
+        publish(card, PortfolioEvents.INITIATIVE_EVALUATED, null);
+        return card;
     }
 
     public ProjectCardResponse approveForPortfolio(UUID id) {
-        return transition(id, APPROVE_FROM, ProjectStatuses.APPROVED_FOR_PORTFOLIO, null);
+        ProjectCardResponse card = transition(id, APPROVE_FROM, ProjectStatuses.APPROVED_FOR_PORTFOLIO, null);
+        publish(card, PortfolioEvents.INITIATIVE_APPROVED, null);
+        return card;
     }
 
     public ProjectCardResponse returnForRevision(UUID id, String reason) {
-        return transition(id, RETURN_OR_REJECT_FROM, ProjectStatuses.RETURNED_FOR_REVISION, null);
+        ProjectCardResponse card = transition(id, RETURN_OR_REJECT_FROM, ProjectStatuses.RETURNED_FOR_REVISION, null);
+        publish(card, PortfolioEvents.INITIATIVE_RETURNED, reason);
+        return card;
     }
 
     public ProjectCardResponse reject(UUID id, String reason) {
-        return transition(id, RETURN_OR_REJECT_FROM, ProjectStatuses.REJECTED, null);
+        ProjectCardResponse card = transition(id, RETURN_OR_REJECT_FROM, ProjectStatuses.REJECTED, null);
+        publish(card, PortfolioEvents.INITIATIVE_REJECTED, reason);
+        return card;
     }
 
     public ProjectCardResponse archive(UUID id) {
-        return transition(id, ARCHIVE_FROM, ProjectStatuses.ARCHIVED, project -> project.setArchivedAt(Instant.now()));
+        ProjectCardResponse card =
+                transition(id, ARCHIVE_FROM, ProjectStatuses.ARCHIVED, project -> project.setArchivedAt(Instant.now()));
+        publish(card, PortfolioEvents.INITIATIVE_ARCHIVED, null);
+        return card;
+    }
+
+    private void publish(ProjectCardResponse card, String eventType, String reason) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            events.initiativeChanged(card, eventType, reason);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                events.initiativeChanged(card, eventType, reason);
+            }
+        });
     }
 
     private ProjectCardResponse transition(

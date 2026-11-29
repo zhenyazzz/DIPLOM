@@ -23,6 +23,15 @@ spring:
     default-schema: notify
     create-schemas: true
     locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: portfolio-notify
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    listener:
+      missing-topics-fatal: false
   mail:
     host: ${NOTIFY_MAIL_HOST:localhost}
     port: ${NOTIFY_MAIL_PORT:25}

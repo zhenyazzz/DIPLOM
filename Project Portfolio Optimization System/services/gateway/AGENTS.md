@@ -18,7 +18,7 @@ Single entry point behind nginx for `/api/**`. Routes by prefix (no StripPrefix)
 - `/api/v1/files/**` → 404 (FTS internal)
 - `/ws/**` не здесь — nginx → notify напрямую
 - No token issuance, no DB, **no Redis** (session check goes to identity)
-- GraphQL (`POST /graphql`, GraphiQL `/graphiql`) — чтение карточки/реестра, `projectRegistryStats` и бизнес-мутации жизненного цикла (register / submit / review / evaluate / approve / return / reject / archive), не CRUD. Resolver сразу отдаёт запрос в `PortfolioQueryService` / `PortfolioCommandService`. Подразделение и цели приходят через `DomainProjectCatalog`, инициатор через `ParticipantDirectory`. Сейчас оба порта — заглушки без сети (ЛР4). Реальный gRPC вместо заглушек — следующая лаба, не этот этап.
+- GraphQL (`POST /graphql`, GraphiQL `/graphiql`) — чтение карточки/реестра, `projectRegistryStats` и бизнес-мутации жизненного цикла (register / submit / review / evaluate / approve / return / reject / archive), не CRUD. Resolver сразу отдаёт запрос в `PortfolioQueryService` / `PortfolioCommandService`. Подразделение и цели приходят через `DomainProjectCatalog` (gRPC domain), инициатор через `ParticipantDirectory` (gRPC identity). Проверка активной сессии — gRPC `CheckActiveSession`. В профиле `test` порты остаются локальными заглушками.
 
 ### GraphQL security (ЛР5)
 

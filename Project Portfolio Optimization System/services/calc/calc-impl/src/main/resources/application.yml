@@ -11,3 +11,7 @@ portfolio:
       secret: ${CORE_JWT_SECRET:}
     permit-all:
       - GET:/actuator/health
+
+calc:
+  grpc:
+    port: ${CALC_GRPC_PORT:9081}

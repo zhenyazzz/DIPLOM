@@ -3,7 +3,7 @@
 Port **8082**. Schema `finance`.
 
 Import sessions, snapshots, cash flows, parse and NPV; owns financial facts.  
-Calls FTS for file bytes; afterCommit → notify on publish/fail.
+Актуальный снимок отдаёт по gRPC и сверяет sha256 файла через gRPC fts. Публикация снимка и сбой импорта уходят в Kafka через `FinanceEventPublisher` (`portfolio.snapshots` и `portfolio.notifications`).
 
 Scaffold — business logic in W4. Канон: `01_ARCHITECTURE_Portfolio_Optimizer.md`.
 

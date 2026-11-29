@@ -1,0 +1,57 @@
+package com.portfolio.domain.messaging;
+
+import com.portfolio.contracts.PortfolioEvents;
+import com.portfolio.contracts.Topics;
+import com.portfolio.contracts.events.NotificationEvent;
+import com.portfolio.domain.api.project.dto.ProjectCardResponse;
+import com.portfolio.domain.project.ProjectEventPublisher;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Service;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class KafkaInitiativePublisher implements ProjectEventPublisher {
+
+    private final KafkaTemplate<String, byte[]> kafka;
+
+    @Override
+    public void initiativeChanged(ProjectCardResponse card, String eventType, String reason) {
+        String body = card.code() + " " + card.title() + ": " + card.status();
+        if (reason != null && !reason.isBlank()) {
+            body = body + ". " + reason.trim();
+        }
+        NotificationEvent event = NotificationEvent.newBuilder()
+                .setEventId(UUID.randomUUID().toString())
+                .setEventType(eventType)
+                .setRecipientUserId(card.ownerId().toString())
+                .setTitle(title(eventType))
+                .setBody(body)
+                .setRelatedEntityType("PROJECT")
+                .setRelatedEntityId(card.id().toString())
+                .build();
+        kafka.send(Topics.NOTIFICATIONS, card.ownerId().toString(), event.toByteArray())
+                .whenComplete((result, error) -> {
+                    if (error != null) {
+                        log.warn("Notification publish failed for {}: {}", card.id(), error.getMessage());
+                    }
+                });
+    }
+
+    private static String title(String eventType) {
+        return switch (eventType) {
+            case PortfolioEvents.INITIATIVE_REGISTERED -> "Зарегистрирована инициатива";
+            case PortfolioEvents.INITIATIVE_SUBMITTED -> "Инициатива отправлена";
+            case PortfolioEvents.INITIATIVE_REVIEW_STARTED -> "Начата экспертиза";
+            case PortfolioEvents.INITIATIVE_EVALUATED -> "Оценка завершена";
+            case PortfolioEvents.INITIATIVE_APPROVED -> "Инициатива включена в портфель";
+            case PortfolioEvents.INITIATIVE_RETURNED -> "Инициатива возвращена";
+            case PortfolioEvents.INITIATIVE_REJECTED -> "Инициатива отклонена";
+            case PortfolioEvents.INITIATIVE_ARCHIVED -> "Инициатива в архиве";
+            default -> "Событие инициативы";
+        };
+    }
+}

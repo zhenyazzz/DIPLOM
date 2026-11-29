@@ -23,6 +23,18 @@ spring:
     default-schema: domain
     create-schemas: true
     locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: portfolio-domain
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+    listener:
+      missing-topics-fatal: false
 
 portfolio:
   security:
@@ -32,6 +44,11 @@ portfolio:
       - GET:/actuator/health
 
 domain:
+  grpc:
+    port: ${DOMAIN_GRPC_PORT:9084}
+    calc: ${CALC_GRPC:localhost:9081}
+    finance: ${FINANCE_GRPC:localhost:9082}
+    fts: ${FTS_GRPC:localhost:9083}
   clients:
     calc-url: ${CALC_URL:http://localhost:8081}
     finance-url: ${FINANCE_URL:http://localhost:8082}

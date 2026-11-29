@@ -8,6 +8,7 @@ import com.portfolio.fts.config.FtsProperties;
 import com.portfolio.fts.config.FtsProperties.BucketPolicy;
 import com.portfolio.fts.error.FtsException;
 import com.portfolio.fts.storage.ObjectStorage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -67,6 +68,41 @@ public class FileService {
         return persistOrDeleteObject(physicalBucket, objectKey, entity);
     }
 
+    public FileResponse uploadBytes(
+            FileBucket bucket, String originalName, String contentType, byte[] content, UUID ownerId) {
+        if (content == null || content.length == 0) {
+            throw FtsException.emptyFile();
+        }
+        if (ownerId == null) {
+            throw FtsException.uploadReadFailed();
+        }
+        String normalizedType = normalizeContentType(contentType);
+        BucketPolicy policy = properties.policyFor(bucket);
+        if (!policy.allows(normalizedType)) {
+            throw FtsException.contentTypeNotAllowed(normalizedType, bucket);
+        }
+        if (content.length > policy.maxSize().toBytes()) {
+            throw FtsException.fileTooLarge(policy.maxSize());
+        }
+        byte[] head = new byte[Math.min(content.length, ContentSignatureVerifier.HEAD_SIZE)];
+        System.arraycopy(content, 0, head, 0, head.length);
+        if (!verifier.matches(normalizedType, head)) {
+            throw FtsException.contentMismatch(normalizedType);
+        }
+        String objectKey = UUID.randomUUID().toString();
+        String physicalBucket = policy.name();
+        String sha256 = storeAndHash(physicalBucket, objectKey, content, normalizedType);
+        FileEntity entity = new FileEntity();
+        entity.setBucket(bucket);
+        entity.setObjectKey(objectKey);
+        entity.setOriginalName(sanitizeOriginalName(originalName));
+        entity.setContentType(normalizedType);
+        entity.setSizeBytes(content.length);
+        entity.setSha256(sha256);
+        entity.setOwnerId(ownerId);
+        return persistOrDeleteObject(physicalBucket, objectKey, entity);
+    }
+
     @Transactional(readOnly = true)
     public FileResponse getMetadata(UUID fileId) {
         return fileMapper.toResponse(requireActive(fileId));
@@ -95,6 +131,15 @@ public class FileService {
     public void delete(UUID fileId) {
         FileEntity file = requireActive(fileId);
         requireDeletePermission(file);
+        file.markDeleted(clock.instant());
+    }
+
+    @Transactional
+    public void delete(UUID fileId, UUID actorId, boolean admin) {
+        FileEntity file = requireActive(fileId);
+        if (!file.isOwnedBy(actorId) && !admin) {
+            throw FtsException.forbidden();
+        }
         file.markDeleted(clock.instant());
     }
 
@@ -171,8 +216,21 @@ public class FileService {
     }
 
     private String storeAndHash(String bucket, String objectKey, MultipartFile file, String contentType) {
-        try (DigestInputStream digested = new DigestInputStream(file.getInputStream(), sha256Digest())) {
-            objectStorage.put(bucket, objectKey, digested, file.getSize(), contentType);
+        try {
+            return storeAndHash(bucket, objectKey, file.getInputStream(), file.getSize(), contentType);
+        } catch (IOException ex) {
+            throw FtsException.uploadReadFailed();
+        }
+    }
+
+    private String storeAndHash(String bucket, String objectKey, byte[] content, String contentType) {
+        return storeAndHash(bucket, objectKey, new ByteArrayInputStream(content), content.length, contentType);
+    }
+
+    private String storeAndHash(
+            String bucket, String objectKey, InputStream content, long size, String contentType) {
+        try (DigestInputStream digested = new DigestInputStream(content, sha256Digest())) {
+            objectStorage.put(bucket, objectKey, digested, size, contentType);
             return HexFormat.of().formatHex(digested.getMessageDigest().digest());
         } catch (IOException ex) {
             throw FtsException.uploadReadFailed();

@@ -42,6 +42,8 @@ portfolio:
       - GET:/actuator/health
 
 fts:
+  grpc:
+    port: ${FTS_GRPC_PORT:9083}
   download-url-ttl: 5m
   minio:
     endpoint: ${MINIO_ENDPOINT:http://localhost:9000}

@@ -27,6 +27,26 @@ services:
       timeout: 5s
       retries: 10
 
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: portfolio-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+
   minio:
     # MinIO no longer publishes community images; Chainguard builds them from source.
     # The free tier only has floating tags, so pin by digest (-dev variant ships wget for the healthcheck).
@@ -54,6 +74,7 @@ services:
     container_name: portfolio-identity
     ports:
       - "8080:8080"
+      - "9080:9080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -66,6 +87,7 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
+      IDENTITY_GRPC_PORT: 9080
 
   domain:
     profiles: [apps]
@@ -73,9 +95,12 @@ services:
     container_name: portfolio-domain
     ports:
       - "8084:8084"
+      - "9084:9084"
     depends_on:
       postgres:
         condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
       SPRING_DATASOURCE_USERNAME: portfolio
@@ -85,6 +110,11 @@ services:
       FINANCE_URL: http://finance:8082
       FTS_URL: http://fts:8083
       NOTIFY_URL: http://notify:8087
+      KAFKA_BOOTSTRAP: kafka:29092
+      DOMAIN_GRPC_PORT: 9084
+      CALC_GRPC: calc:9081
+      FINANCE_GRPC: finance:9082
+      FTS_GRPC: fts:9083
 
   calc:
     profiles: [apps]
@@ -92,8 +122,10 @@ services:
     container_name: portfolio-calc
     ports:
       - "8081:8081"
+      - "9081:9081"
     environment:
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
+      CALC_GRPC_PORT: 9081
 
   finance:
     profiles: [apps]
@@ -101,10 +133,13 @@ services:
     container_name: portfolio-finance
     ports:
       - "8082:8082"
+      - "9082:9082"
     depends_on:
       postgres:
         condition: service_healthy
       fts:
+        condition: service_started
+      kafka:
         condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
@@ -113,6 +148,9 @@ services:
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
       FTS_URL: http://fts:8083
       NOTIFY_URL: http://notify:8087
+      KAFKA_BOOTSTRAP: kafka:29092
+      FINANCE_GRPC_PORT: 9082
+      FTS_GRPC: fts:9083
 
   notify:
     profiles: [apps]
@@ -123,12 +161,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
       SPRING_DATASOURCE_USERNAME: portfolio
       SPRING_DATASOURCE_PASSWORD: portfolio
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
       NOTIFY_EMAIL_MODE: stub
+      KAFKA_BOOTSTRAP: kafka:29092
 
   fts:
     profiles: [apps]
@@ -136,6 +177,7 @@ services:
     container_name: portfolio-fts
     ports:
       - "8083:8083"
+      - "9083:9083"
     depends_on:
       postgres:
         condition: service_healthy
@@ -150,6 +192,7 @@ services:
       MINIO_ACCESS_KEY: portfolio
       MINIO_SECRET_KEY: portfolio-secret
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
+      FTS_GRPC_PORT: 9083
 
   gateway:
     profiles: [apps]
@@ -170,6 +213,8 @@ services:
       DOMAIN_URL: http://domain:8084
       FINANCE_URL: http://finance:8082
       NOTIFY_URL: http://notify:8087
+      IDENTITY_GRPC: identity:9080
+      DOMAIN_GRPC: domain:9084
 
 volumes:
   portfolio_pg_data:
