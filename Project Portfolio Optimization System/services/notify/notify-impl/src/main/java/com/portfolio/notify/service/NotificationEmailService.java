@@ -4,7 +4,15 @@ import java.util.UUID;
 
 public interface NotificationEmailService {
 
-    EmailSendResult send(UUID userId, String title, String body);
+    EmailSendResult send(EmailContent content);
+
+    record EmailContent(
+            UUID userId,
+            String eventType,
+            String title,
+            String body,
+            String relatedEntityType,
+            String relatedEntityId) {}
 
     record EmailSendResult(boolean sent, String errorCode, String errorMessage) {
 

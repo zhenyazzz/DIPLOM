@@ -8,14 +8,16 @@ Port **8087**. Schema `notify`.
 
 Пакеты: `entity/` · `repository/` · `service(+impl)/` · `support/` · `messaging/` · `integration/` · `web/` · `ws/`.
 
-Ingest идемпотентен по id события: IN_APP + delivery SENT; после commit — WS push и EMAIL (каждый канал со своей `delivery_attempts`). Сбой доставки не откатывает бизнес-транзакцию.
+Ingest идемпотентен по id события: IN_APP + delivery SENT; после commit — всегда WS push; EMAIL только для allowlist в `NotificationEmailPolicy` (регистрация инициативы, approve/return/reject, сбой импорта). Каждый канал — своя `delivery_attempts`. Сбой доставки не откатывает бизнес-транзакцию.
 
 ## Email
 
 | Mode | Env | Поведение |
 |------|-----|-----------|
 | `stub` (default) | `NOTIFY_EMAIL_MODE=stub` | только лог, attempt EMAIL = SENT |
-| `smtp` | `NOTIFY_EMAIL_MODE=smtp` | реальная отправка через `spring.mail` |
+| `smtp` | `NOTIFY_EMAIL_MODE=smtp` | HTML через `mail/notification.html` + `spring.mail` |
+
+HTML: `NotificationEmailRenderer` + тексты/акценты в `NotificationEmailCopy`. CTA: `NOTIFY_APP_BASE_URL` (default `http://localhost:5173`).
 
 SMTP (пример Gmail + app password):
 
@@ -26,6 +28,7 @@ NOTIFY_MAIL_PORT=587
 NOTIFY_MAIL_USERNAME=you@gmail.com
 NOTIFY_MAIL_PASSWORD=app-password
 NOTIFY_MAIL_FROM=you@gmail.com
+NOTIFY_APP_BASE_URL=http://localhost:5173
 # опционально: все письма себе (демо)
 NOTIFY_MAIL_OVERRIDE_TO=you@gmail.com
 ```
