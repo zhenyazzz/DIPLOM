@@ -41,6 +41,12 @@ paths:
       responses:
         '200':
           description: User
+    put:
+      operationId: updateMe
+      summary: Update current user profile
+      responses:
+        '200':
+          description: Updated user
   /api/v1/admin/users:
     get:
       operationId: listUsers

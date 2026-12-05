@@ -5,6 +5,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { useNotifications } from "../../notifications/NotificationsProvider";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { initialsOf, roleLabel } from "../../lib/api";
+import { useAvatar } from "../../lib/avatar";
 import { cn } from "../../lib/cn";
 import { easeOutExpo, pageTransition, springSoft } from "../../lib/motion";
 
@@ -12,6 +13,7 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const avatar = useAvatar(user?.id);
   const { unread } = useNotifications();
 
   const links = [
@@ -102,8 +104,12 @@ export function AppShell() {
                 location.pathname === "/profile" ? "bg-panel-2" : "hover:bg-panel-2/70",
               )}
             >
-              <span className="grid size-7 place-items-center rounded-md border border-hairline bg-ink font-mono text-[10px] tracking-tight text-accent">
-                {initialsOf(user?.displayName ?? "?")}
+              <span className="grid size-7 place-items-center overflow-hidden rounded-md border border-hairline bg-ink font-mono text-[10px] tracking-tight text-accent">
+                {avatar ? (
+                  <img src={avatar} alt="" className="size-full object-cover" />
+                ) : (
+                  initialsOf(user?.displayName ?? "?")
+                )}
               </span>
               <div className="hidden text-right sm:block">
                 <p className="text-[13px] font-medium text-paper transition-colors group-hover:text-accent">

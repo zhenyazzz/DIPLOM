@@ -1,5 +1,6 @@
 package com.portfolio.identity.identity;
 
+import com.portfolio.identity.api.identity.UpdateProfileRequest;
 import com.portfolio.identity.api.identity.UserResponse;
 import com.portfolio.identity.api.identity.UsersApi;
 import lombok.RequiredArgsConstructor;
@@ -15,5 +16,10 @@ public class UsersController implements UsersApi {
     @Override
     public ResponseEntity<UserResponse> me() {
         return ResponseEntity.ok(userQueryService.me());
+    }
+
+    @Override
+    public ResponseEntity<UserResponse> updateMe(UpdateProfileRequest request) {
+        return ResponseEntity.ok(userQueryService.updateMe(request));
     }
 }
