@@ -10,6 +10,7 @@ import com.portfolio.notify.service.NotificationEmailService;
 import com.portfolio.notify.service.NotificationIngestService;
 import com.portfolio.notify.service.NotificationPushService;
 import com.portfolio.notify.support.NotificationChannels;
+import com.portfolio.notify.support.NotificationEmailPolicy;
 import com.portfolio.notify.support.NotificationMappings;
 import java.time.Instant;
 import java.util.UUID;
@@ -64,9 +65,12 @@ public class NotificationIngestServiceImpl implements NotificationIngestService 
         attempts.save(inApp);
 
         NotificationResponse response = NotificationMappings.toResponse(notification);
+        boolean sendEmail = NotificationEmailPolicy.requiresEmail(notification.getEventType());
         afterCommit(() -> {
             recordWsDelivery(id, userId, response);
-            recordEmailDelivery(id, userId, notification.getTitle(), notification.getBody());
+            if (sendEmail) {
+                recordEmailDelivery(notification);
+            }
         });
     }
 
@@ -89,16 +93,24 @@ public class NotificationIngestServiceImpl implements NotificationIngestService 
         attempts.save(ws);
     }
 
-    private void recordEmailDelivery(UUID notificationId, UUID userId, String title, String body) {
+    private void recordEmailDelivery(NotificationEntity notification) {
         NotificationEmailService.EmailSendResult result;
         try {
-            result = email.send(userId, title, body);
+            result = email.send(new NotificationEmailService.EmailContent(
+                    notification.getUserId(),
+                    notification.getEventType(),
+                    notification.getTitle(),
+                    notification.getBody(),
+                    notification.getRelatedEntityType(),
+                    notification.getRelatedEntityId() == null
+                            ? null
+                            : notification.getRelatedEntityId().toString()));
         } catch (RuntimeException ex) {
-            log.warn("Email delivery failed for notification {}", notificationId, ex);
+            log.warn("Email delivery failed for notification {}", notification.getId(), ex);
             result = NotificationEmailService.EmailSendResult.failed(
                     NotificationChannels.SMTP_ERROR, trim(ex.getMessage(), 500));
         }
-        DeliveryAttemptEntity mail = attempt(notificationId, NotificationChannels.EMAIL, Instant.now());
+        DeliveryAttemptEntity mail = attempt(notification.getId(), NotificationChannels.EMAIL, Instant.now());
         if (result.sent()) {
             mail.setStatus(NotificationChannels.SENT);
         } else {
