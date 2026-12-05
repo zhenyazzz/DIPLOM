@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
 import { useAuth } from "../auth/AuthContext";
@@ -8,7 +8,7 @@ import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Input";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { PortfolioScene } from "../components/viz/PortfolioScene";
-import { portfolioProjects, type SimNode } from "../data/portfolio";
+import { backdropNodes, type SimNode } from "../data/portfolio";
 import { humanError } from "../lib/errors";
 import {
   easeOutExpo,
@@ -27,7 +27,7 @@ export function LoginPage() {
 
   const nodes = useMemo<SimNode[]>(
     () =>
-      portfolioProjects.slice(0, 18).map((p) => ({
+      backdropNodes(18).map((p) => ({
         ...p,
         selected: p.score > 0.7,
         evaluated: true,
@@ -98,7 +98,7 @@ export function LoginPage() {
               animate={{ scaleX: 1 }}
               transition={{ delay: 0.25, duration: 0.6, ease: easeOutExpo }}
             />
-            <span className="text-[12px] text-mute">SAW · NPV · 0-1</span>
+            <span className="text-[12px] text-mute">Оценка · бюджет · портфель</span>
           </motion.div>
           <motion.h1
             variants={fadeUp}
@@ -118,10 +118,10 @@ export function LoginPage() {
           animate="show"
           className="surface shadow-card w-full max-w-md justify-self-end bg-panel/95 p-7 backdrop-blur-md sm:p-8"
         >
-          <p className="text-[12px] font-medium text-mute">Access</p>
+          <p className="text-[12px] font-medium text-mute">Учётная запись</p>
           <h2 className="mt-2 font-display text-[1.75rem] text-paper">Вход</h2>
           <p className="mt-2 text-[14px] text-mute">
-            Через identity: JWT и активная сессия в Redis.
+            Войдите с почтой и паролем, которые выдал администратор.
           </p>
 
           <motion.div className="mt-6 grid gap-4" variants={staggerContainer} initial="hidden" animate="show">
@@ -164,6 +164,12 @@ export function LoginPage() {
               </>
             )}
           </Button>
+          <p className="mt-5 text-center text-[13px] text-mute">
+            Нет аккаунта?{" "}
+            <Link to="/register" className="text-paper underline-offset-2 hover:text-accent hover:underline">
+              Регистрация
+            </Link>
+          </p>
         </motion.form>
       </div>
     </div>

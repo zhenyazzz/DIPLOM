@@ -4,4 +4,11 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      "/api": { target: "http://localhost:18090", changeOrigin: true },
+      "/graphql": { target: "http://localhost:18090", changeOrigin: true },
+      "/ws": { target: "http://localhost:18087", ws: true, changeOrigin: true },
+    },
+  },
 });

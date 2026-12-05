@@ -34,4 +34,18 @@ public class NotificationCommandServiceImpl implements NotificationCommandServic
             notifications.save(notification);
         }
     }
+
+    @Override
+    @Transactional
+    public void markAllRead() {
+        UUID userId = security.requireUserId();
+        notifications.markAllUnreadRead(userId, Instant.now());
+    }
+
+    @Override
+    @Transactional
+    public void deleteAll() {
+        UUID userId = security.requireUserId();
+        notifications.deleteAllByUserId(userId);
+    }
 }

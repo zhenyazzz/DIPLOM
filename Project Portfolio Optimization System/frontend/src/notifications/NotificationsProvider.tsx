@@ -9,7 +9,10 @@ import {
 } from "react";
 import { useAuth } from "../auth/AuthContext";
 import {
+  countUnread,
   listNotifications,
+  deleteAllNotifications,
+  markLocalRead,
   markNotificationRead,
   mergeIncomingNotification,
   notificationErrorDetail,
@@ -24,6 +27,7 @@ type NotificationsState = {
   error: string | null;
   refresh: () => Promise<void>;
   markRead: (id: string) => Promise<void>;
+  clearAll: () => Promise<void>;
 };
 
 const NotificationsContext = createContext<NotificationsState | null>(null);
@@ -48,10 +52,34 @@ export function NotificationsProvider({ children }: NotificationsProviderProps) 
   }, []);
 
   const markRead = useCallback(async (id: string) => {
-    await markNotificationRead(id);
     const readAt = new Date().toISOString();
-    setItems((prev) => prev.map((item) => (item.id === id && !item.readAt ? { ...item, readAt } : item)));
-  }, []);
+    setItems((prev) => markLocalRead(prev, id, readAt));
+    try {
+      await markNotificationRead(id);
+      setError(null);
+    } catch (err) {
+      setError(notificationErrorDetail(err));
+      await refresh().catch(() => undefined);
+      throw err;
+    }
+  }, [refresh]);
+
+  const clearAll = useCallback(async () => {
+    let previous: AppNotification[] = [];
+    setItems((current) => {
+      previous = current;
+      return [];
+    });
+    try {
+      await deleteAllNotifications();
+      setError(null);
+    } catch (err) {
+      setItems(previous);
+      setError(notificationErrorDetail(err));
+      await refresh().catch(() => undefined);
+      throw err;
+    }
+  }, [refresh]);
 
   useEffect(() => {
     if (!user) {
@@ -85,6 +113,10 @@ export function NotificationsProvider({ children }: NotificationsProviderProps) 
       socket = new WebSocket(url);
       socket.onmessage = onMessage;
       socket.onclose = scheduleReconnect;
+      socket.onopen = () => {
+        // After reconnect, sync unread badge with the server list.
+        refresh().catch(() => undefined);
+      };
     };
 
     connect();
@@ -93,13 +125,13 @@ export function NotificationsProvider({ children }: NotificationsProviderProps) 
       if (retry !== undefined) window.clearTimeout(retry);
       socket?.close();
     };
-  }, [user]);
+  }, [user, refresh]);
 
-  const unread = useMemo(() => items.filter((item) => !item.readAt).length, [items]);
+  const unread = useMemo(() => countUnread(items), [items]);
 
   const value = useMemo(
-    () => ({ items, unread, error, refresh, markRead }),
-    [items, unread, error, refresh, markRead],
+    () => ({ items, unread, error, refresh, markRead, clearAll }),
+    [items, unread, error, refresh, markRead, clearAll],
   );
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;

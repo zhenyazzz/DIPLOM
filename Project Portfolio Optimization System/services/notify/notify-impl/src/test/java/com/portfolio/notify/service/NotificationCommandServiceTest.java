@@ -73,6 +73,28 @@ class NotificationCommandServiceTest {
         verify(notifications).save(notification);
     }
 
+    @Test
+    void markAllReadDelegatesToRepository() {
+        when(security.requireUserId()).thenReturn(USER_ID);
+        when(notifications.markAllUnreadRead(org.mockito.ArgumentMatchers.eq(USER_ID), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(3);
+
+        service.markAllRead();
+
+        verify(notifications)
+                .markAllUnreadRead(org.mockito.ArgumentMatchers.eq(USER_ID), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void deleteAllDelegatesToRepository() {
+        when(security.requireUserId()).thenReturn(USER_ID);
+        when(notifications.deleteAllByUserId(USER_ID)).thenReturn(5);
+
+        service.deleteAll();
+
+        verify(notifications).deleteAllByUserId(USER_ID);
+    }
+
     private static NotificationEntity notification(UUID userId, Instant readAt) {
         NotificationEntity notification = new NotificationEntity();
         notification.setId(NOTIFICATION_ID);

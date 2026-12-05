@@ -1,5 +1,5 @@
 import { cn } from "../../lib/cn";
-import type { ProjectStatus } from "../../data/mock";
+import type { ProjectStatus } from "../../data/portfolio";
 
 const tone: Record<ProjectStatus, string> = {
   DRAFT: "bg-panel-2 text-mute",

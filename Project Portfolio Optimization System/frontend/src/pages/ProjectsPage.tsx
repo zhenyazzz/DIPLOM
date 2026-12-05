@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { motion } from "motion/react";
 import { useAuth } from "../auth/AuthContext";
+import { AssessmentPanel } from "../components/scoring/AssessmentPanel";
 import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Input";
 import { graphql } from "../lib/api";
@@ -9,6 +10,13 @@ import { humanError } from "../lib/errors";
 import { PROJECT_STATUS_LABEL, money } from "../lib/status";
 import { fadeUp, staggerContainer } from "../lib/motion";
 import { cn } from "../lib/cn";
+import {
+  activeScoringModel,
+  isAssessmentLocked,
+  listAssessments,
+  listScoringModels,
+  pickAssessment,
+} from "../lib/scoring";
 
 type ProjectCard = {
   id: string;
@@ -105,10 +113,29 @@ export function ProjectsPage() {
     load().catch((err) => setError(humanError(err, "Не удалось загрузить реестр")));
   }, [load]);
 
+  async function ensureAssessmentsSubmitted(projectId: string) {
+    const models = await listScoringModels();
+    const model = activeScoringModel(models);
+    if (!model) throw { detail: "Нет активной модели оценки" };
+    const rows = await listAssessments(projectId, model.id);
+    const missing = model.weights.filter((weight) => {
+      const assessment = pickAssessment(rows, weight.criterionId);
+      return !isAssessmentLocked(assessment);
+    });
+    if (missing.length > 0) {
+      throw {
+        detail: `Сначала сдайте критерии: ${missing.map((item) => item.criterionName).join(", ")}`,
+      };
+    }
+  }
+
   async function runAction(action: Action) {
     setBusy(true);
     setError(null);
     try {
+      if (action.kind === "completeEvaluation") {
+        await ensureAssessmentsSubmitted(action.id);
+      }
       const mutation =
         action.kind === "returnForRevision" || action.kind === "rejectInitiative"
           ? `mutation($id: ID!, $reason: String) { ${action.kind}(id: $id, reason: $reason) { id status } }`
@@ -318,6 +345,12 @@ export function ProjectsPage() {
                 </li>
               ))}
             </ul>
+            {canReview &&
+              (selected.status === "UNDER_REVIEW" ||
+                selected.status === "EVALUATED" ||
+                selected.status === "APPROVED_FOR_PORTFOLIO") && (
+                <AssessmentPanel projectId={selected.id} disabled={busy || selected.status !== "UNDER_REVIEW"} />
+              )}
             <div className="flex flex-wrap gap-2 border-t border-hairline pt-4">
               {canRegister && selected.status === "DRAFT" && (
                 <Button disabled={busy} onClick={() => runAction({ kind: "submitInitiative", id: selected.id })}>

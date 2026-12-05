@@ -44,7 +44,7 @@ function importTitle(item: ImportSession, index: number): string {
 
 function snapshotTitle(snap: Snapshot, index: number): string {
   if (snap.label && snap.label.trim()) return snap.label.trim();
-  return `Финансовый снимок ${index}`;
+  return `Результат ${index}`;
 }
 
 function errorLabel(code: string): string {
@@ -87,7 +87,7 @@ export function FinancePage() {
   const projectName = useMemo(() => {
     const map = new Map<string, string>();
     for (const project of projects) {
-      map.set(project.id, `${project.code} · ${project.title}`);
+      map.set(project.id, project.title);
     }
     return map;
   }, [projects]);
@@ -125,7 +125,7 @@ export function FinancePage() {
       if ((created.errorCount ?? 0) > 0) {
         setMessage(`Файл принят с замечаниями: ${created.errorCount} ошибок в ${created.rowCount ?? 0} строках.`);
       } else {
-        setMessage(`Файл проверен. Найдено ${created.rowCount ?? 0} денежных потоков. Можно публиковать снимок.`);
+        setMessage(`Файл проверен: ${created.rowCount ?? 0} строк. Можно сохранить результат.`);
       }
       await load();
     } catch (err) {
@@ -146,12 +146,12 @@ export function FinancePage() {
         method: "POST",
         body: JSON.stringify({ discountRate: rate, label: label || null }),
       });
-      setMessage(`Финансовый снимок сохранён. Чистая приведённая стоимость: ${money(snap.npv)}.`);
+      setMessage(`Результат сохранён. Финансовый эффект: ${money(snap.npv)}.`);
       await load();
       const refreshed = await api<ImportSession>(`/api/v1/finance/imports/${selected.id}`);
       setSelected(refreshed);
     } catch (err) {
-      setError(humanError(err, "Не удалось опубликовать снимок"));
+      setError(humanError(err, "Не удалось сохранить результат"));
     } finally {
       setBusy(false);
     }
@@ -164,12 +164,11 @@ export function FinancePage() {
       <motion.section variants={fadeUp} className="min-w-0">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
           <div className="max-w-2xl">
-            <p className="meta mb-3">Денежные потоки</p>
+            <p className="meta mb-3">Импорт</p>
             <h1 className="font-display text-4xl text-paper sm:text-5xl">Финансы</h1>
             <p className="mt-2 text-[15px] leading-relaxed text-mute">
-              CSV: <span className="text-paper">project_code, period_index, amount</span> — код
-              инициативы из реестра (например PRJ-PORTAL), период с 0 и сумма. После проверки
-              считается чистая приведённая стоимость и сохраняется снимок.
+              Загрузите таблицу по проектам — система проверит файл, посчитает эффект и сохранит
+              результат для оценок и отбора.
             </p>
           </div>
           {canWrite && (
@@ -201,7 +200,7 @@ export function FinancePage() {
               <tr>
                 <th className="px-4 py-3 font-medium">Загрузка</th>
                 <th className="px-4 py-3 font-medium">Статус</th>
-                <th className="px-4 py-3 font-medium">Потоки</th>
+                <th className="px-4 py-3 font-medium">Строк</th>
                 <th className="px-4 py-3 font-medium">Ошибки</th>
               </tr>
             </thead>
@@ -233,7 +232,7 @@ export function FinancePage() {
 
         <div className="mt-5 overflow-hidden rounded-lg border border-hairline bg-panel">
           <div className="border-b border-hairline px-4 py-3 text-[13px] font-medium text-mute">
-            Сохранённые финансовые снимки
+            Сохранённые результаты
           </div>
           <ul className="divide-y divide-hairline">
             {snapshots.map((snap, index) => (
@@ -249,14 +248,14 @@ export function FinancePage() {
               </li>
             ))}
             {snapshots.length === 0 && (
-              <li className="px-4 py-8 text-center text-[13px] text-mute">Снимков пока нет</li>
+              <li className="px-4 py-8 text-center text-[13px] text-mute">Пока нет сохранённых результатов</li>
             )}
           </ul>
         </div>
       </motion.section>
 
       <motion.aside variants={fadeUp} className="rounded-xl border border-hairline bg-panel p-5 sm:p-6">
-        <p className="meta mb-3">Проверка загрузки</p>
+        <p className="meta mb-3">Проверка</p>
         {!selected ? (
           <p className="text-[14px] text-mute">Выберите загрузку слева или загрузите новый файл.</p>
         ) : (
@@ -283,10 +282,10 @@ export function FinancePage() {
 
             {canWrite && selected.status === "READY_FOR_REVIEW" && (
               <div className="grid gap-3 border-t border-hairline pt-4">
-                <Field label="Ставка дисконта (например 0.10 = 10%)" htmlFor="rate">
+                <Field label="Ставка дисконта" htmlFor="rate">
                   <Input id="rate" value={rate} onChange={(e) => setRate(e.target.value)} />
                 </Field>
-                <Field label="Название снимка" htmlFor="label">
+                <Field label="Название" htmlFor="label">
                   <Input
                     id="label"
                     value={label}
@@ -296,20 +295,20 @@ export function FinancePage() {
                 </Field>
                 <Button disabled={busy} onClick={onPublish}>
                   <CheckCircle2 size={14} />
-                  Сохранить финансовый снимок
+                  Сохранить результат
                 </Button>
               </div>
             )}
 
             {selected.status === "PUBLISHED" && (
               <p className="text-[14px] text-signal">
-                Снимок уже сохранён. Повторное сохранение не создаст копию.
+                Результат уже сохранён. Повторное сохранение не создаст копию.
               </p>
             )}
 
             {snapshots[0] && selected.publishedSnapshotId === snapshots[0].id && (
               <div className="rounded-md border border-hairline bg-panel-2 p-3 text-[13px] text-dim">
-                <p className="font-medium text-paper">По проектам в последнем снимке</p>
+                <p className="font-medium text-paper">Эффект по проектам</p>
                 <ul className="mt-2 space-y-1">
                   {snapshots[0].projects.map((project) => (
                     <li key={project.projectId} className="flex justify-between gap-3">

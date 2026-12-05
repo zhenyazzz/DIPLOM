@@ -1,5 +1,6 @@
+import { Suspense } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { LayoutGroup, motion } from "motion/react";
 import { Bell } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { useNotifications } from "../../notifications/NotificationsProvider";
@@ -65,7 +66,7 @@ export function AppShell() {
                       {isActive && (
                         <motion.span
                           layoutId="nav-active-pill"
-                          className="absolute inset-0 rounded-md bg-panel-2"
+                          className="pointer-events-none absolute inset-0 rounded-md bg-panel-2"
                           transition={springSoft}
                         />
                       )}
@@ -133,17 +134,22 @@ export function AppShell() {
       </motion.header>
 
       <main className="mx-auto max-w-[1440px] px-5 py-6 lg:px-8 lg:py-8">
-        <AnimatePresence mode="wait">
+        <Suspense
+          fallback={
+            <div className="flex min-h-[40vh] items-center justify-center">
+              <p className="text-[14px] font-medium text-mute">Загрузка…</p>
+            </div>
+          }
+        >
           <motion.div
             key={location.pathname}
-            initial={pageTransition.initial}
-            animate={pageTransition.animate}
-            exit={pageTransition.exit}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={pageTransition.transition}
           >
             <Outlet />
           </motion.div>
-        </AnimatePresence>
+        </Suspense>
       </main>
     </div>
   );

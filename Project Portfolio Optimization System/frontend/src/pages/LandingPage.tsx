@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 import { ArrowUpRight } from "lucide-react";
 import {
   AnimatePresence,
@@ -15,11 +16,13 @@ import { PortfolioScene } from "../components/viz/PortfolioScene";
 import {
   BUDGET_CAP,
   STAGE_META,
-  portfolioProjects,
+  backdropNodes,
   runLocalOptimization,
   type SimNode,
   type SimStage,
 } from "../data/portfolio";
+
+const BACKDROP = backdropNodes(18);
 import { easeOutExpo, fadeUp, staggerContainer } from "../lib/motion";
 
 const DEMO_STAGES: Exclude<SimStage, "idle" | "done">[] = [
@@ -31,7 +34,7 @@ const DEMO_STAGES: Exclude<SimStage, "idle" | "done">[] = [
 
 function useDemoFrame(progress: ReturnType<typeof useScroll>["scrollYProgress"]) {
   const result = useMemo(
-    () => runLocalOptimization(portfolioProjects, BUDGET_CAP),
+    () => runLocalOptimization(BACKDROP, BUDGET_CAP),
     [],
   );
   const [frame, setFrame] = useState(() => buildFrame(0, result.nodes));
@@ -52,7 +55,7 @@ function buildFrame(progress: number, optimized: SimNode[]) {
   const stage = DEMO_STAGES[idx];
   const local = (clamped * DEMO_STAGES.length) % 1;
 
-  const nodes: SimNode[] = portfolioProjects.map((p) => {
+  const nodes: SimNode[] = BACKDROP.map((p) => {
     const opt = optimized.find((n) => n.id === p.id);
     const selected = Boolean(opt?.selected);
 
@@ -104,6 +107,7 @@ function formatBudget(v: number) {
 }
 
 export function LandingPage() {
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const heroRef = useRef<HTMLElement>(null);
   const demoRef = useRef<HTMLElement>(null);
@@ -125,13 +129,23 @@ export function LandingPage() {
 
   const heroNodes = useMemo<SimNode[]>(
     () =>
-      portfolioProjects.slice(0, 20).map((p) => ({
+      BACKDROP.slice(0, 16).map((p) => ({
         ...p,
         selected: p.score > 0.74,
         evaluated: true,
       })),
     [],
   );
+
+  if (loading) {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-black">
+        <p className="text-[14px] font-medium text-mute">Загрузка…</p>
+      </div>
+    );
+  }
+
+  if (user) return <Navigate to="/projects" replace />;
 
   return (
     <div className="bg-black text-paper">
@@ -210,7 +224,7 @@ export function LandingPage() {
               variants={fadeUp}
               className="mt-5 max-w-md text-[17px] leading-relaxed text-dim"
             >
-              Пространственная модель отбора проектов: SAW, бюджет и зависимости —
+              Отбор проектов по оценке, бюджету и связям между инициативами —
               в одном сценарии для комитета.
             </motion.p>
             <motion.div variants={fadeUp} className="mt-8 flex flex-wrap gap-3">
@@ -248,7 +262,7 @@ export function LandingPage() {
               бюджетом — без ручного пересчёта таблиц.
             </p>
             <div className="mt-8 flex flex-wrap gap-2">
-              {["SAW", "бюджет", "зависимости", "аудит"].map((tag) => (
+              {["оценка", "бюджет", "связи", "аудит"].map((tag) => (
                 <span
                   key={tag}
                   className="border border-hairline px-3 py-1.5 text-[12px] text-mute"
@@ -297,7 +311,7 @@ export function LandingPage() {
               <div className="hidden shrink-0 grid-cols-3 gap-6 sm:grid">
                 <Metric label="Отобрано" value={String(frame.selectedCount)} />
                 <Metric label="Бюджет" value={formatBudget(frame.budgetUsed)} />
-                <Metric label="Σ SAW" value={frame.scoreSum.toFixed(2)} />
+                <Metric label="Сумма баллов" value={frame.scoreSum.toFixed(2)} />
               </div>
             </div>
 
@@ -354,7 +368,7 @@ export function LandingPage() {
               {
                 step: "01",
                 title: "Оценить",
-                text: "Критерии и веса SAW фиксируются один раз — балл проекта считается прозрачно.",
+                text: "Критерии и их веса фиксируются один раз — балл проекта считается прозрачно.",
               },
               {
                 step: "02",
@@ -364,7 +378,7 @@ export function LandingPage() {
               {
                 step: "03",
                 title: "Оптимизировать",
-                text: "Бинарный отбор 0–1 максимизирует ценность портфеля под ваши ограничения.",
+                text: "Из допустимых сочетаний выбирается набор с наибольшей ценностью.",
               },
             ].map((item, i) => (
               <li key={item.step} className="relative list-none">
@@ -411,12 +425,10 @@ export function LandingPage() {
       </section>
 
       <footer className="border-t border-hairline">
-        <RevealOnScroll>
-          <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-6 lg:px-8">
-            <p className="text-[13px] text-mute">PORTFEL · B2B portfolio optimization</p>
-            <p className="text-[12px] text-mute">SAW · NPV · 0-1</p>
-          </div>
-        </RevealOnScroll>
+        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-6 lg:px-8">
+          <p className="text-[13px] text-mute">PORTFEL · B2B portfolio optimization</p>
+          <p className="text-[12px] text-mute">Оценка · эффект · бюджет</p>
+        </div>
       </footer>
     </div>
   );

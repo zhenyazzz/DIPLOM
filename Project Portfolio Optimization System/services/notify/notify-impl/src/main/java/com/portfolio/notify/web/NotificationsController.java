@@ -22,6 +22,16 @@ public class NotificationsController implements NotificationsApi {
     }
 
     @Override
+    public void deleteAll() {
+        commands.deleteAll();
+    }
+
+    @Override
+    public void markAllRead() {
+        commands.markAllRead();
+    }
+
+    @Override
     public void markRead(UUID id) {
         commands.markRead(id);
     }
