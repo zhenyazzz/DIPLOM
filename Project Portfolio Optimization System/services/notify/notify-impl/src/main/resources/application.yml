@@ -58,4 +58,5 @@ notify:
     mode: ${NOTIFY_EMAIL_MODE:stub}
     from: ${NOTIFY_MAIL_FROM:${NOTIFY_MAIL_USERNAME:}}
     override-to: ${NOTIFY_MAIL_OVERRIDE_TO:}
+    app-base-url: ${NOTIFY_APP_BASE_URL:http://localhost:5173}
   internal-api-key: ${INTERNAL_API_KEY:}

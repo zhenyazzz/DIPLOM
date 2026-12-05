@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.portfolio.contracts.PortfolioEvents;
 import com.portfolio.contracts.events.NotificationEvent;
 import com.portfolio.notify.entity.DeliveryAttemptEntity;
 import com.portfolio.notify.entity.NotificationEntity;
@@ -50,21 +51,20 @@ class NotificationIngestServiceTest {
     void acceptIsIdempotentByEventId() {
         when(notifications.existsById(EVENT_ID)).thenReturn(true);
 
-        service.accept(event());
+        service.accept(event(PortfolioEvents.INITIATIVE_REGISTERED));
 
         verify(notifications, never()).save(any());
         verify(attempts, never()).save(any());
         verify(push, never()).push(any(), any());
-        verify(email, never()).send(any(), any(), any());
+        verify(email, never()).send(any());
     }
 
     @Test
-    void acceptPushesAndRecordsSentWebSocketAndEmailAttempts() {
+    void acceptRoutineEventSkipsEmail() {
         when(notifications.existsById(EVENT_ID)).thenReturn(false);
         when(push.push(any(), any())).thenReturn(1);
-        when(email.send(any(), any(), any())).thenReturn(NotificationEmailService.EmailSendResult.ok());
 
-        service.accept(event());
+        service.accept(event(PortfolioEvents.INITIATIVE_SUBMITTED));
 
         ArgumentCaptor<NotificationEntity> savedNotification = ArgumentCaptor.forClass(NotificationEntity.class);
         verify(notifications).save(savedNotification.capture());
@@ -75,7 +75,7 @@ class NotificationIngestServiceTest {
         assertThat(notification.getRelatedEntityId()).isEqualTo(PROJECT_ID);
 
         ArgumentCaptor<DeliveryAttemptEntity> savedAttempts = ArgumentCaptor.forClass(DeliveryAttemptEntity.class);
-        verify(attempts, times(3)).save(savedAttempts.capture());
+        verify(attempts, times(2)).save(savedAttempts.capture());
         List<DeliveryAttemptEntity> recorded = savedAttempts.getAllValues();
 
         DeliveryAttemptEntity inApp = recorded.get(0);
@@ -85,40 +85,59 @@ class NotificationIngestServiceTest {
         DeliveryAttemptEntity ws = recorded.get(1);
         assertThat(ws.getChannel()).isEqualTo(NotificationChannels.WS);
         assertThat(ws.getStatus()).isEqualTo(NotificationChannels.SENT);
-        assertThat(ws.getErrorCode()).isNull();
         verify(push).push(eq(USER_ID), any());
+        verify(email, never()).send(any());
+    }
 
-        DeliveryAttemptEntity mail = recorded.get(2);
+    @Test
+    void acceptEmailWorthyEventPushesAndRecordsEmailAttempt() {
+        when(notifications.existsById(EVENT_ID)).thenReturn(false);
+        when(push.push(any(), any())).thenReturn(1);
+        when(email.send(any())).thenReturn(NotificationEmailService.EmailSendResult.ok());
+
+        service.accept(event(PortfolioEvents.INITIATIVE_REGISTERED));
+
+        ArgumentCaptor<DeliveryAttemptEntity> savedAttempts = ArgumentCaptor.forClass(DeliveryAttemptEntity.class);
+        verify(attempts, times(3)).save(savedAttempts.capture());
+        DeliveryAttemptEntity mail = savedAttempts.getAllValues().get(2);
         assertThat(mail.getChannel()).isEqualTo(NotificationChannels.EMAIL);
         assertThat(mail.getStatus()).isEqualTo(NotificationChannels.SENT);
-        verify(email).send(eq(USER_ID), eq("Расчёт завершён"), eq("Сценарий посчитан"));
+
+        ArgumentCaptor<NotificationEmailService.EmailContent> content =
+                ArgumentCaptor.forClass(NotificationEmailService.EmailContent.class);
+        verify(email).send(content.capture());
+        assertThat(content.getValue().userId()).isEqualTo(USER_ID);
+        assertThat(content.getValue().eventType()).isEqualTo(PortfolioEvents.INITIATIVE_REGISTERED);
+        assertThat(content.getValue().title()).isEqualTo("Расчёт завершён");
+        assertThat(content.getValue().body()).isEqualTo("Сценарий посчитан");
+        assertThat(content.getValue().relatedEntityId()).isEqualTo(PROJECT_ID.toString());
     }
 
     @Test
     void acceptRecordsFailedWebSocketAttemptWhenNobodyIsConnected() {
         when(notifications.existsById(EVENT_ID)).thenReturn(false);
         when(push.push(any(), any())).thenReturn(0);
-        when(email.send(any(), any(), any())).thenReturn(NotificationEmailService.EmailSendResult.ok());
 
-        service.accept(event());
+        service.accept(event(PortfolioEvents.INITIATIVE_SUBMITTED));
 
         ArgumentCaptor<DeliveryAttemptEntity> savedAttempts = ArgumentCaptor.forClass(DeliveryAttemptEntity.class);
-        verify(attempts, times(3)).save(savedAttempts.capture());
+        verify(attempts, times(2)).save(savedAttempts.capture());
         DeliveryAttemptEntity ws = savedAttempts.getAllValues().get(1);
         assertThat(ws.getChannel()).isEqualTo(NotificationChannels.WS);
         assertThat(ws.getStatus()).isEqualTo(NotificationChannels.FAILED);
         assertThat(ws.getErrorCode()).isEqualTo(NotificationChannels.NO_SUBSCRIBERS);
+        verify(email, never()).send(any());
     }
 
     @Test
     void acceptRecordsFailedEmailAttempt() {
         when(notifications.existsById(EVENT_ID)).thenReturn(false);
         when(push.push(any(), any())).thenReturn(0);
-        when(email.send(any(), any(), any()))
+        when(email.send(any()))
                 .thenReturn(NotificationEmailService.EmailSendResult.failed(
                         NotificationChannels.NO_RECIPIENT, "Recipient email not resolved"));
 
-        service.accept(event());
+        service.accept(event(PortfolioEvents.INITIATIVE_REJECTED));
 
         ArgumentCaptor<DeliveryAttemptEntity> savedAttempts = ArgumentCaptor.forClass(DeliveryAttemptEntity.class);
         verify(attempts, times(3)).save(savedAttempts.capture());
@@ -128,10 +147,10 @@ class NotificationIngestServiceTest {
         assertThat(mail.getErrorCode()).isEqualTo(NotificationChannels.NO_RECIPIENT);
     }
 
-    private static NotificationEvent event() {
+    private static NotificationEvent event(String eventType) {
         return NotificationEvent.newBuilder()
                 .setEventId(EVENT_ID.toString())
-                .setEventType("RUN_COMPLETED")
+                .setEventType(eventType)
                 .setRecipientUserId(USER_ID.toString())
                 .setTitle("Расчёт завершён")
                 .setBody("Сценарий посчитан")

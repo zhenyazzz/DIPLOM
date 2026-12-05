@@ -18,6 +18,9 @@ public class NotifyEmailProperties {
     /** If set, all emails go here (demo / self-test). */
     private String overrideTo = "";
 
+    /** Optional frontend base URL for CTA links in HTML mail. */
+    private String appBaseUrl = "";
+
     public boolean smtpEnabled() {
         return "smtp".equalsIgnoreCase(mode);
     }

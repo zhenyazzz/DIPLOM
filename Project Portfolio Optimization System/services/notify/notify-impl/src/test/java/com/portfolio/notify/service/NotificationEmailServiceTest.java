@@ -5,8 +5,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.portfolio.contracts.PortfolioEvents;
 import com.portfolio.notify.integration.IdentityClient;
 import com.portfolio.notify.service.impl.NotificationEmailServiceImpl;
+import com.portfolio.notify.support.NotificationEmailRenderer;
 import com.portfolio.notify.support.NotifyEmailProperties;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,14 +38,15 @@ class NotificationEmailServiceTest {
     void setUp() {
         properties = new NotifyEmailProperties();
         properties.setMode("stub");
-        service = new NotificationEmailServiceImpl(properties, identity, mailSender);
+        properties.setAppBaseUrl("http://localhost:5173");
+        service = new NotificationEmailServiceImpl(properties, identity, mailSender, new NotificationEmailRenderer());
     }
 
     @Test
     void stubUsesOverrideToWithoutSmtp() {
         properties.setOverrideTo("me@example.com");
 
-        NotificationEmailService.EmailSendResult result = service.send(USER_ID, "Hi", "Body");
+        NotificationEmailService.EmailSendResult result = service.send(content());
 
         assertThat(result.sent()).isTrue();
         verify(identity, never()).findEmail(USER_ID);
@@ -54,7 +57,7 @@ class NotificationEmailServiceTest {
     void stubResolvesEmailViaIdentity() {
         when(identity.findEmail(USER_ID)).thenReturn(Optional.of("user@example.com"));
 
-        NotificationEmailService.EmailSendResult result = service.send(USER_ID, "Hi", "Body");
+        NotificationEmailService.EmailSendResult result = service.send(content());
 
         assertThat(result.sent()).isTrue();
         verify(identity).findEmail(USER_ID);
@@ -64,9 +67,19 @@ class NotificationEmailServiceTest {
     void failsWhenRecipientUnknown() {
         when(identity.findEmail(USER_ID)).thenReturn(Optional.empty());
 
-        NotificationEmailService.EmailSendResult result = service.send(USER_ID, "Hi", "Body");
+        NotificationEmailService.EmailSendResult result = service.send(content());
 
         assertThat(result.sent()).isFalse();
         assertThat(result.errorCode()).isEqualTo("NO_RECIPIENT");
+    }
+
+    private static NotificationEmailService.EmailContent content() {
+        return new NotificationEmailService.EmailContent(
+                USER_ID,
+                PortfolioEvents.INITIATIVE_REGISTERED,
+                "Hi",
+                "Body",
+                "PROJECT",
+                "00000000-0000-4000-8000-000000000601");
     }
 }

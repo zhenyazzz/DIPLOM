@@ -1,6 +1,3 @@
-# Project name avoids clashing with existing stacks (e.g. taskflow).
-# Host ports are offset so local Postgres (5432), VPN/other apps (8080),
-# and taskflow (5433/6379/9092/8080/8081) stay untouched.
 name: portfolio-optimizer
 
 services:
@@ -53,9 +50,6 @@ services:
       CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
 
   minio:
-    # MinIO no longer publishes community images; Chainguard builds them from source.
-    # The free tier only has floating tags, so pin by digest (-dev variant ships wget for the healthcheck).
-    # MinIO RELEASE.2026-11-12T01-15-23Z
     image: cgr.dev/chainguard/minio:latest-dev@sha256:5735e8125c4af7dd310dc5780508bfb850f0b68783a1a56089b5c64316a8f603
     container_name: portfolio-minio
     command: server /data --console-address ":9001"
@@ -189,6 +183,7 @@ services:
       NOTIFY_MAIL_PASSWORD: ${NOTIFY_MAIL_PASSWORD:-}
       NOTIFY_MAIL_FROM: ${NOTIFY_MAIL_FROM:-}
       NOTIFY_MAIL_OVERRIDE_TO: ${NOTIFY_MAIL_OVERRIDE_TO:-}
+      NOTIFY_APP_BASE_URL: ${NOTIFY_APP_BASE_URL:-http://localhost:5173}
 
   fts:
     profiles: [apps]
