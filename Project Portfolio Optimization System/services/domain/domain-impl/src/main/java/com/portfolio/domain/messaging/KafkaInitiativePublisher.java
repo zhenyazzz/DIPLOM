@@ -33,12 +33,19 @@ public class KafkaInitiativePublisher implements ProjectEventPublisher {
                 .setRelatedEntityType("PROJECT")
                 .setRelatedEntityId(card.id().toString())
                 .build();
-        kafka.send(Topics.NOTIFICATIONS, card.ownerId().toString(), event.toByteArray())
-                .whenComplete((result, error) -> {
-                    if (error != null) {
-                        log.warn("Notification publish failed for {}: {}", card.id(), error.getMessage());
-                    }
-                });
+        publish(Topics.NOTIFICATIONS, card.ownerId().toString(), event.toByteArray(), card.id().toString());
+    }
+
+    private void publish(String topic, String key, byte[] payload, String contextId) {
+        try {
+            kafka.send(topic, key, payload).whenComplete((result, error) -> {
+                if (error != null) {
+                    log.warn("Notification publish failed for {}: {}", contextId, error.getMessage());
+                }
+            });
+        } catch (RuntimeException ex) {
+            log.warn("Notification publish failed for {}: {}", contextId, ex.getMessage());
+        }
     }
 
     private static String title(String eventType) {

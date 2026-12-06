@@ -54,9 +54,15 @@ class GrpcRetryTest {
     }
 
     @Test
-    void treatsResourceExhaustedAsRetryable() {
-        assertTrue(GrpcRetry.isRetryable(Status.Code.RESOURCE_EXHAUSTED));
-        assertTrue(GrpcRetry.isRetryable(Status.Code.UNAVAILABLE));
-        assertTrue(GrpcRetry.isRetryable(Status.Code.DEADLINE_EXCEEDED));
+    void retriesResourceExhaustedThenSucceeds() {
+        AtomicInteger attempts = new AtomicInteger();
+        String result = GrpcRetry.call(() -> {
+            if (attempts.incrementAndGet() == 1) {
+                throw Status.RESOURCE_EXHAUSTED.asRuntimeException();
+            }
+            return "ok";
+        });
+        assertEquals("ok", result);
+        assertEquals(2, attempts.get());
     }
 }

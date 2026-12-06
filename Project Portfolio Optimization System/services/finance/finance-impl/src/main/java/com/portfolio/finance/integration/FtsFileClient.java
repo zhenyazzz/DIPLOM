@@ -6,6 +6,7 @@ import com.portfolio.contracts.fts.FileId;
 import com.portfolio.contracts.fts.FileMetadata;
 import com.portfolio.contracts.fts.FileTransferServiceGrpc;
 import com.portfolio.contracts.fts.UploadFileRequest;
+import com.portfolio.contracts.support.GrpcErrors;
 import com.portfolio.contracts.support.GrpcRetry;
 import com.portfolio.finance.error.FinanceException;
 import io.grpc.Status;
@@ -48,15 +49,15 @@ public class FtsFileClient {
     }
 
     private static FinanceException map(StatusRuntimeException ex) {
-        Status.Code code = ex.getStatus().getCode();
-        if (code == Status.Code.NOT_FOUND) {
+        Status.Code code = GrpcErrors.code(ex);
+        if (GrpcErrors.isNotFound(code)) {
             return FinanceException.fileNotFound();
         }
-        if (code == Status.Code.UNAVAILABLE || code == Status.Code.DEADLINE_EXCEEDED) {
+        if (GrpcErrors.isTransient(code)) {
             return FinanceException.storageUnavailable();
         }
-        String description = ex.getStatus().getDescription();
-        if (code == Status.Code.INVALID_ARGUMENT && description != null && !description.isBlank()) {
+        String description = GrpcErrors.description(ex);
+        if (GrpcErrors.isInvalidArgument(code) && !description.isBlank()) {
             String errorCode = description.contains(":")
                     ? description.substring(0, description.indexOf(':')).trim()
                     : "BAD_REQUEST";

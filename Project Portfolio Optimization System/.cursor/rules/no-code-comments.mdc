@@ -13,4 +13,6 @@ Do not write or leave comments in source code (Java, TypeScript, JavaScript, etc
 
 Make code self-explanatory via names, small steps, and named constants. Put explanations in Obsidian or docs, never in source.
 
+Also never use Java `var` — always explicit types (see `no-java-var` rule).
+
 When editing a file, remove existing comments in that file in the same commit. Do not mass-delete comments outside the current task without agreement.

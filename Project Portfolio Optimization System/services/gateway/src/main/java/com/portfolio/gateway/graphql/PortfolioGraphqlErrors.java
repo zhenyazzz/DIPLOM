@@ -5,6 +5,7 @@ import com.portfolio.gateway.catalog.exception.ConflictException;
 import com.portfolio.gateway.catalog.exception.IllegalStatusTransitionException;
 import com.portfolio.gateway.catalog.exception.InvalidProjectIdException;
 import com.portfolio.gateway.catalog.exception.ProjectNotFoundException;
+import com.portfolio.gateway.catalog.exception.UpstreamUnavailableException;
 import graphql.GraphQLError;
 import graphql.GraphqlErrorBuilder;
 import java.util.Map;
@@ -68,6 +69,15 @@ public class PortfolioGraphqlErrors {
                 .message(message)
                 .errorType(type)
                 .extensions(Map.of("code", code))
+                .build();
+    }
+
+    @GraphQlExceptionHandler
+    public GraphQLError upstream(UpstreamUnavailableException ex) {
+        return GraphqlErrorBuilder.newError()
+                .message(ex.getMessage())
+                .errorType(ErrorType.INTERNAL_ERROR)
+                .extensions(Map.of("code", ex.getCode()))
                 .build();
     }
 

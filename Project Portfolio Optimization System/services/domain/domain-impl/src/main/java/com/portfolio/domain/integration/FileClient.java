@@ -9,6 +9,9 @@ import com.portfolio.contracts.fts.FileId;
 import com.portfolio.contracts.fts.FileMetadata;
 import com.portfolio.contracts.fts.FileTransferServiceGrpc;
 import com.portfolio.contracts.fts.UploadFileRequest;
+import com.portfolio.contracts.support.GrpcRetry;
+import com.portfolio.domain.error.IntegrationExceptions;
+import io.grpc.StatusRuntimeException;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,33 +24,41 @@ public class FileClient {
 
     public FileMetadata upload(
             String bucket, String originalName, String contentType, byte[] content, String ownerId) {
-        return stub().upload(UploadFileRequest.newBuilder()
+        return invoke(() -> stub().upload(UploadFileRequest.newBuilder()
                 .setBucket(bucket)
                 .setOriginalName(originalName)
                 .setContentType(contentType)
                 .setContent(ByteString.copyFrom(content))
                 .setOwnerId(ownerId)
-                .build());
+                .build()));
     }
 
     public FileMetadata metadata(String fileId) {
-        return stub().getMetadata(FileId.newBuilder().setId(fileId).build());
+        return invoke(() -> stub().getMetadata(FileId.newBuilder().setId(fileId).build()));
     }
 
     public FileContent download(String fileId) {
-        return stub().download(FileId.newBuilder().setId(fileId).build());
+        return invoke(() -> stub().download(FileId.newBuilder().setId(fileId).build()));
     }
 
     public DownloadUrl downloadUrl(String fileId) {
-        return stub().createDownloadUrl(FileId.newBuilder().setId(fileId).build());
+        return invoke(() -> stub().createDownloadUrl(FileId.newBuilder().setId(fileId).build()));
     }
 
     public DeleteFileResponse delete(String fileId, String actorId, boolean admin) {
-        return stub().delete(DeleteFileRequest.newBuilder()
+        return invoke(() -> stub().delete(DeleteFileRequest.newBuilder()
                 .setId(fileId)
                 .setActorId(actorId)
                 .setAdmin(admin)
-                .build());
+                .build()));
+    }
+
+    private <T> T invoke(java.util.function.Supplier<T> call) {
+        try {
+            return GrpcRetry.call(call);
+        } catch (StatusRuntimeException ex) {
+            throw IntegrationExceptions.fromFts(ex);
+        }
     }
 
     private FileTransferServiceGrpc.FileTransferServiceBlockingStub stub() {

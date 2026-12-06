@@ -26,8 +26,6 @@ import com.portfolio.domain.scoring.support.MinMaxNormalization;
 import com.portfolio.domain.scoring.support.ScoreFingerprint;
 import com.portfolio.domain.scoring.support.ScoreMappings;
 import com.portfolio.domain.scoring.support.ScoringExceptions;
-import io.grpc.Status;
-import io.grpc.StatusRuntimeException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -118,22 +116,11 @@ public class ScoreCalculationServiceImpl implements ScoreCalculationService {
     }
 
     private SawResponse score(SawRequest request) {
-        try {
-            SawResponse response = calcClient.score(request);
-            if (response == null) {
-                throw ScoringExceptions.badGateway("CALC_RESPONSE_INVALID", "Calc returned an empty response");
-            }
-            return response;
-        } catch (StatusRuntimeException ex) {
-            Status.Code code = ex.getStatus().getCode();
-            if (code == Status.Code.INVALID_ARGUMENT) {
-                String description = ex.getStatus().getDescription();
-                throw ScoringExceptions.badRequest(
-                        "CALC_REJECTED",
-                        description == null || description.isBlank() ? "Calc rejected the scoring request" : description);
-            }
-            throw ScoringExceptions.badGateway("CALC_UNAVAILABLE", "Calc scoring request failed");
+        SawResponse response = calcClient.score(request);
+        if (response == null) {
+            throw ScoringExceptions.badGateway("CALC_RESPONSE_INVALID", "Calc returned an empty response");
         }
+        return response;
     }
 
     private List<WeightLine> loadLines(UUID modelId) {

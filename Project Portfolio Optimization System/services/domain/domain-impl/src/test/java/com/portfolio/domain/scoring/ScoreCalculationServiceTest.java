@@ -34,7 +34,6 @@ import com.portfolio.domain.scoring.service.ScoreCalculationService;
 import com.portfolio.domain.scoring.service.impl.ScoreCalculationServiceImpl;
 import com.portfolio.domain.scoring.support.AssessmentStatuses;
 import com.portfolio.domain.scoring.support.ScoreFingerprint;
-import io.grpc.Status;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
@@ -280,7 +279,7 @@ class ScoreCalculationServiceTest {
                         assessment(PROJECT_A, RISK_ID, "9", AssessmentStatuses.SUBMITTED, Instant.parse("2026-01-01T00:00:00Z")),
                         assessment(PROJECT_A, FIT_ID, "8", AssessmentStatuses.SUBMITTED, Instant.parse("2026-01-01T00:00:00Z"))));
         when(calcClient.score(any())).thenThrow(
-                Status.INVALID_ARGUMENT.withDescription("Weights must sum to 1").asRuntimeException());
+                new DomainException(HttpStatus.BAD_REQUEST, "CALC_REJECTED", "Weights must sum to 1"));
 
         assertThatThrownBy(() -> service.calculate(new CalculateScoresRequest(MODEL_ID, List.of(PROJECT_A))))
                 .isInstanceOf(DomainException.class)

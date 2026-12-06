@@ -25,6 +25,13 @@ public class NotificationInbox {
             log.warn("Dropped malformed notification event");
             return;
         }
-        ingest.accept(event);
+        try {
+            ingest.accept(event);
+        } catch (RuntimeException ex) {
+            log.warn(
+                    "Failed to ingest notification {}: {}",
+                    event.getEventId(),
+                    ex.getMessage());
+        }
     }
 }
