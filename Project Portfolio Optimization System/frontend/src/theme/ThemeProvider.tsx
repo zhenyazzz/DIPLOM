@@ -9,19 +9,19 @@ import {
   type ReactNode,
 } from "react";
 
-/** Resolved appearance applied to the document. */
+
 export type Theme = "light" | "dark";
 
-/** User preference, including follow-system. */
+
 export type ThemePreference = Theme | "system";
 
 type ThemeContextValue = {
-  /** Resolved light/dark used by UI and scene chrome. */
+
   theme: Theme;
-  /** Stored preference: light | dark | system. */
+
   preference: ThemePreference;
   setPreference: (preference: ThemePreference) => void;
-  /** Cycles light → dark → system. */
+
   cyclePreference: () => void;
 };
 
@@ -40,7 +40,7 @@ function readStoredPreference(): ThemePreference | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === "light" || raw === "dark" || raw === "system") return raw;
   } catch {
-    /* ignore */
+
   }
   return null;
 }
@@ -76,7 +76,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(STORAGE_KEY, preference);
     } catch {
-      /* ignore */
+
     }
   }, [preference]);
 

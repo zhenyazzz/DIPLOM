@@ -15,11 +15,11 @@ export type PortfolioProject = {
   owner: string;
   budget: number;
   npv: number;
-  /** SAW totalScore (min-max + weights SAW_BASE) */
+
   score: number;
   dependsOn: string[];
   status: ProjectStatus;
-  /** Raw criteria for SAW: strategy/readiness MAX, risk MIN; NPV is separate */
+
   criteria: { strategy: number; risk: number; readiness: number };
 };
 
@@ -81,7 +81,6 @@ function seeded(i: number) {
   return x - Math.floor(x);
 }
 
-/** Безымянные узлы только для фона экранов входа. Это не реестр. */
 export function backdropNodes(count = 16): SimNode[] {
   return Array.from({ length: count }, (_, i) => {
     const spread = seeded(i + 1);
@@ -173,7 +172,6 @@ export function projectValue(project: PortfolioProject, focus: CriterionFocus = 
   }
 }
 
-/** Budget-constrained selection. Method changes the order or switches to a full search. */
 export function runLocalOptimization(
   projects: PortfolioProject[],
   cap = BUDGET_CAP,
@@ -237,7 +235,6 @@ export function runLocalOptimization(
     }
   }
 
-  // Force-include dependency parents if child selected but parent missing (repair pass)
   let changed = true;
   while (changed) {
     changed = false;
@@ -312,7 +309,6 @@ export function positionForStage(
     case "normalize":
       return [bx * 0.55, 0, bz * 0.55];
     case "knapsack": {
-      // Split into candidate lanes while evaluating
       const lane = node.selected ? -2.2 : 2.8;
       return [bx * 0.7 + lane, 0, bz * 0.7 + (index % 5) * 0.15];
     }

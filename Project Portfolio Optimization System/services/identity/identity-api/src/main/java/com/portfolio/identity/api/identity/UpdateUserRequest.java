@@ -3,9 +3,7 @@ package com.portfolio.identity.api.identity;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 
-/**
- * Admin update-user payload. Null fields are left unchanged; blank password is ignored.
- */
+
 public record UpdateUserRequest(
         @Email
         String email,

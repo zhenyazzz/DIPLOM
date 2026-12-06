@@ -68,9 +68,7 @@ public class JwtTokenService {
         return new SecretKeySpec(secretBytes, "HmacSHA256");
     }
 
-    /**
-     * Parse and verify an access JWT (unit / diagnostic use). Resource server uses JwtDecoder.
-     */
+
     public JWTClaimsSet parse(String token) {
         try {
             SignedJWT jwt = SignedJWT.parse(token);

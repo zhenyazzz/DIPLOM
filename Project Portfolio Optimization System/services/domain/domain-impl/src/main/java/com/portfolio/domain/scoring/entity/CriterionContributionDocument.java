@@ -6,10 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * One entry of {@code project_scores.criterion_contributions}:
- * {@code { "CODE": { "raw", "normalized", "weight", "contribution" } }}.
- */
+
 @Getter
 @Setter
 @NoArgsConstructor

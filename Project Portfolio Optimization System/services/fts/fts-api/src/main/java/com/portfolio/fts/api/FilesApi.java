@@ -13,9 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 
-/**
- * File transfer contract ({@code /api/v1/files/**}). Files are immutable; a new version is a new id.
- */
+
 @RequestMapping("/api/v1/files")
 public interface FilesApi {
 

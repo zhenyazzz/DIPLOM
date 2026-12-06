@@ -5,9 +5,7 @@ import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-/**
- * Read contract for active scoring criteria ({@code /api/v1/criteria}).
- */
+
 @RequestMapping("/api/v1/criteria")
 public interface CriteriaApi {
 

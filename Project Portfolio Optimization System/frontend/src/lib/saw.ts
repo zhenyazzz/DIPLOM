@@ -1,4 +1,4 @@
-/** Min-max SAW, same rules as calc SawScorer (scale 8, HALF_UP). */
+
 
 export type SawCriterion = {
   code: string;
@@ -76,7 +76,7 @@ export function scoreSaw(
   });
 }
 
-/** Weights from domain seed SAW_BASE. */
+
 export const SAW_BASE_CRITERIA: SawCriterion[] = [
   { code: "STRATEGIC_FIT", direction: "MAX", weight: 0.25 },
   { code: "NPV", direction: "MAX", weight: 0.25 },

@@ -12,9 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * Resolves unique domain project codes to UUIDs (same DB, no FK — ARCH-08).
- */
+
 @Component
 @RequiredArgsConstructor
 public class DomainProjectLookup {

@@ -2,6 +2,7 @@ package com.portfolio.gateway.grpc;
 
 import com.portfolio.contracts.identity.ActiveSessionRequest;
 import com.portfolio.contracts.identity.IdentityServiceGrpc;
+import com.portfolio.contracts.support.GrpcRetry;
 import com.portfolio.gateway.security.IdentitySessionClient;
 import io.grpc.StatusRuntimeException;
 import java.util.concurrent.TimeUnit;
@@ -24,8 +25,9 @@ public class GrpcIdentitySessionClient implements IdentitySessionClient {
             return false;
         }
         try {
-            identity.withDeadlineAfter(3, TimeUnit.SECONDS)
-                    .checkActiveSession(ActiveSessionRequest.newBuilder().setAccessToken(rawAccessToken).build());
+            GrpcRetry.run(() -> identity
+                    .withDeadlineAfter(3, TimeUnit.SECONDS)
+                    .checkActiveSession(ActiveSessionRequest.newBuilder().setAccessToken(rawAccessToken).build()));
             return true;
         } catch (StatusRuntimeException ex) {
             log.warn("Identity session check failed: {}", ex.getStatus().getCode());

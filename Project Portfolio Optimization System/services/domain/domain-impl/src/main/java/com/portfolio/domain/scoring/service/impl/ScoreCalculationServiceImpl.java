@@ -216,11 +216,7 @@ public class ScoreCalculationServiceImpl implements ScoreCalculationService {
         return picked;
     }
 
-    /**
-     * REJECT_PROJECT: a project missing any weighted criterion is left out of the matrix.
-     * SAW cannot fill the gap (no silent zero). A partial set of complete projects is still scored;
-     * an empty set is {@code ASSESSMENT_INCOMPLETE}.
-     */
+
     private static boolean isComplete(List<WeightLine> lines, Map<UUID, AssessmentEntity> values) {
         return lines.stream().allMatch(line -> values.containsKey(line.criterionId()));
     }
@@ -325,7 +321,7 @@ public class ScoreCalculationServiceImpl implements ScoreCalculationService {
         }
         String fingerprint = ScoreFingerprint.of(
                 model.getId(), model.getVersionNo(), model.getMissingPolicy(), projectId, weightByCode, rawByCode);
-        // Same transaction holds the model row lock: drop the previous current flag, then save the new one.
+
         scores.clearCurrent(projectId, model.getId());
         ProjectScoreEntity entity = scores
                 .findByProjectIdAndModelIdAndInputFingerprint(projectId, model.getId(), fingerprint)

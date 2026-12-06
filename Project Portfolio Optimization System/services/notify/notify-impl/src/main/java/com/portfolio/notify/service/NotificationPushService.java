@@ -10,10 +10,6 @@ public interface NotificationPushService {
 
     void unregister(WebSocketSession session);
 
-    /**
-     * Sends the notification JSON to every open session of the user.
-     *
-     * @return how many sessions accepted the message
-     */
+
     int push(UUID userId, NotificationResponse notification);
 }

@@ -10,10 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
-/**
- * CSV of cash flows. Header is {@code project_code,period_index,amount}.
- * {@code project_code} is the unique domain project code (resolved to UUID on import).
- */
+
 @Component
 public class CashFlowCsvParser {
 

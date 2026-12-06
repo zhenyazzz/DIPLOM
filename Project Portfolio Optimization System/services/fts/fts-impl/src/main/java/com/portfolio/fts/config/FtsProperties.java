@@ -27,10 +27,7 @@ public record FtsProperties(
         return policy;
     }
 
-    /**
-     * @param endpoint       address used by the service itself (inside the docker network)
-     * @param publicEndpoint address presigned URLs are signed for (reachable by the browser)
-     */
+
     public record Minio(
             @NotBlank String endpoint,
             @NotBlank String publicEndpoint,

@@ -12,9 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/**
- * Expert assessments ({@code /api/v1/assessments}). Writes are draft upsert and submit, not admin CRUD.
- */
+
 @RequestMapping("/api/v1/assessments")
 public interface AssessmentApi {
 

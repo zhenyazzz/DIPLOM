@@ -79,7 +79,7 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
         project.setDepartment(department);
         project.setOwnerId(request.ownerId());
         project.setRequestedBudget(request.requestedBudget());
-        // id + @Version come from BaseEntity / JPA — do not assign id manually
+
         project = projects.save(project);
         UUID id = project.getId();
 

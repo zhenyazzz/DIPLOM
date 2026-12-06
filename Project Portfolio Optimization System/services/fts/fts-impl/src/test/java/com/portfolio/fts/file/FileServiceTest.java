@@ -82,14 +82,14 @@ class FileServiceTest {
     @Test
     @DisplayName("upload stores bytes in the policy bucket under a UUID key and returns size and SHA-256")
     void upload_storesBytesUnderUuidKeyAndReturnsSizeAndSha256() {
-        // given
+
         stubSaveReturnsArgumentWithId();
         MultipartFile file = csvFile("report.csv", "text/csv", CSV_BYTES);
 
-        // when
+
         FileResponse response = fileService.upload(FileBucket.IMPORTS, file);
 
-        // then
+
         ArgumentCaptor<FileEntity> saved = ArgumentCaptor.forClass(FileEntity.class);
         verify(files).save(saved.capture());
         String objectKey = saved.getValue().getObjectKey();
@@ -107,15 +107,15 @@ class FileServiceTest {
     @Test
     @DisplayName("upload sets ownerId from SecuritySupport.requireUserId and exposes it on the response")
     void upload_setsOwnerIdFromCurrentUserAndExposesItOnResponse() {
-        // given
+
         UUID ownerId = UUID.randomUUID();
         stubSaveReturnsArgumentWithId(ownerId);
         MultipartFile file = csvFile("report.csv", "text/csv", CSV_BYTES);
 
-        // when
+
         FileResponse response = fileService.upload(FileBucket.IMPORTS, file);
 
-        // then
+
         ArgumentCaptor<FileEntity> saved = ArgumentCaptor.forClass(FileEntity.class);
         verify(files).save(saved.capture());
         assertThat(saved.getValue().getOwnerId()).isEqualTo(ownerId);
@@ -125,14 +125,14 @@ class FileServiceTest {
     @Test
     @DisplayName("upload normalizes content type parameters and case to text/csv")
     void upload_normalizesContentTypeParametersAndCase() {
-        // given
+
         stubSaveReturnsArgumentWithId();
         MultipartFile file = csvFile("report.csv", "TEXT/CSV; charset=UTF-8", CSV_BYTES);
 
-        // when
+
         FileResponse response = fileService.upload(FileBucket.IMPORTS, file);
 
-        // then
+
         assertThat(response.contentType()).isEqualTo("text/csv");
         ArgumentCaptor<FileEntity> saved = ArgumentCaptor.forClass(FileEntity.class);
         verify(files).save(saved.capture());
@@ -144,10 +144,10 @@ class FileServiceTest {
     @Test
     @DisplayName("empty file is rejected as EMPTY_FILE and nothing is stored")
     void upload_emptyFile_throwsEmptyFileAndStoresNothing() {
-        // given
+
         MultipartFile file = csvFile("report.csv", "text/csv", new byte[0]);
 
-        // when / then
+
         assertFtsError(() -> fileService.upload(FileBucket.IMPORTS, file), "EMPTY_FILE", HttpStatus.BAD_REQUEST);
         assertNothingStoredOrSaved();
     }
@@ -155,10 +155,10 @@ class FileServiceTest {
     @Test
     @DisplayName("disallowed content type is rejected as CONTENT_TYPE_NOT_ALLOWED and nothing is stored")
     void upload_disallowedContentType_throwsContentTypeNotAllowedAndStoresNothing() {
-        // given
+
         MultipartFile file = csvFile("notes.txt", "text/plain", CSV_BYTES);
 
-        // when / then
+
         assertFtsError(
                 () -> fileService.upload(FileBucket.IMPORTS, file),
                 "CONTENT_TYPE_NOT_ALLOWED",
@@ -169,10 +169,10 @@ class FileServiceTest {
     @Test
     @DisplayName("file larger than the bucket policy is rejected as FILE_TOO_LARGE and nothing is stored")
     void upload_tooLarge_throwsFileTooLargeAndStoresNothing() {
-        // given
+
         MultipartFile file = csvFile("report.csv", "text/csv", new byte[11]);
 
-        // when / then
+
         assertFtsError(
                 () -> fileService.upload(FileBucket.IMPORTS, file),
                 "FILE_TOO_LARGE",
@@ -183,10 +183,10 @@ class FileServiceTest {
     @Test
     @DisplayName("PNG bytes declared as text/csv are rejected as CONTENT_MISMATCH and nothing is stored")
     void upload_pngBytesDeclaredAsCsv_throwsContentMismatchAndStoresNothing() {
-        // given
+
         MultipartFile file = csvFile("report.csv", "text/csv", PNG_MAGIC);
 
-        // when / then
+
         assertFtsError(
                 () -> fileService.upload(FileBucket.IMPORTS, file),
                 "CONTENT_MISMATCH",
@@ -197,41 +197,41 @@ class FileServiceTest {
     @Test
     @DisplayName("original filename path is stripped to the basename")
     void upload_stripsPathFromOriginalFilename() {
-        // given
+
         stubSaveReturnsArgumentWithId();
         MultipartFile file = csvFile("C:\\x\\..\\report.csv", "text/csv", CSV_BYTES);
 
-        // when
+
         FileResponse response = fileService.upload(FileBucket.IMPORTS, file);
 
-        // then
+
         assertThat(response.originalName()).isEqualTo("report.csv");
     }
 
     @Test
     @DisplayName("blank original filename falls back to file")
     void upload_blankOriginalFilename_fallsBackToFile() {
-        // given
+
         stubSaveReturnsArgumentWithId();
         MultipartFile file = csvFile("   ", "text/csv", CSV_BYTES);
 
-        // when
+
         FileResponse response = fileService.upload(FileBucket.IMPORTS, file);
 
-        // then
+
         assertThat(response.originalName()).isEqualTo("file");
     }
 
     @Test
     @DisplayName("repository save failure is rethrown and the uploaded object is deleted")
     void upload_saveFails_deletesStoredObjectAndRethrowsOriginal() {
-        // given
+
         RuntimeException saveFailed = new IllegalStateException("db down");
         when(security.requireUserId()).thenReturn(UUID.randomUUID());
         when(files.save(any(FileEntity.class))).thenThrow(saveFailed);
         MultipartFile file = csvFile("report.csv", "text/csv", CSV_BYTES);
 
-        // when / then
+
         assertThatThrownBy(() -> fileService.upload(FileBucket.IMPORTS, file)).isSameAs(saveFailed);
         assertThat(storage.isEmpty()).isTrue();
     }
@@ -239,7 +239,7 @@ class FileServiceTest {
     @Test
     @DisplayName("save failure is rethrown with a storage delete failure in getSuppressed")
     void upload_saveFailsAndDeleteFails_rethrowsOriginalWithDeleteFailureSuppressed() {
-        // given
+
         RuntimeException saveFailed = new IllegalStateException("db down");
         RuntimeException deleteFailed = new IllegalStateException("minio down");
         when(security.requireUserId()).thenReturn(UUID.randomUUID());
@@ -247,7 +247,7 @@ class FileServiceTest {
         storage.failDeletesWith(deleteFailed);
         MultipartFile file = csvFile("report.csv", "text/csv", CSV_BYTES);
 
-        // when / then
+
         assertThatThrownBy(() -> fileService.upload(FileBucket.IMPORTS, file))
                 .isSameAs(saveFailed)
                 .hasSuppressedException(deleteFailed);
@@ -256,7 +256,7 @@ class FileServiceTest {
     @Test
     @DisplayName("IOException from MultipartFile.getInputStream is mapped to UPLOAD_READ_FAILED")
     void upload_inputStreamThrows_throwsUploadReadFailed() {
-        // given
+
         MultipartFile file = new MockMultipartFile("file", "report.csv", "text/csv", CSV_BYTES) {
             @Override
             public InputStream getInputStream() throws IOException {
@@ -264,7 +264,7 @@ class FileServiceTest {
             }
         };
 
-        // when / then
+
         assertFtsError(
                 () -> fileService.upload(FileBucket.IMPORTS, file),
                 "UPLOAD_READ_FAILED",
@@ -275,36 +275,36 @@ class FileServiceTest {
     @Test
     @DisplayName("getMetadata of a missing file throws FILE_NOT_FOUND")
     void getMetadata_missingFile_throwsFileNotFound() {
-        // given
+
         UUID missingId = UUID.randomUUID();
         when(files.findByIdAndDeletedAtIsNull(missingId)).thenReturn(Optional.empty());
 
-        // when / then
+
         assertFtsError(() -> fileService.getMetadata(missingId), "FILE_NOT_FOUND", HttpStatus.NOT_FOUND);
     }
 
     @Test
     @DisplayName("getMetadata of a deleted file throws FILE_NOT_FOUND")
     void getMetadata_deletedFile_throwsFileNotFound() {
-        // given
+
         UUID deletedId = UUID.randomUUID();
         when(files.findByIdAndDeletedAtIsNull(deletedId)).thenReturn(Optional.empty());
 
-        // when / then
+
         assertFtsError(() -> fileService.getMetadata(deletedId), "FILE_NOT_FOUND", HttpStatus.NOT_FOUND);
     }
 
     @Test
     @DisplayName("createDownloadUrl expires at fixed now plus configured TTL")
     void createDownloadUrl_expiresAtIsFixedNowPlusTtl() {
-        // given
+
         FileEntity entity = activeFile(UUID.randomUUID(), UUID.randomUUID());
         when(files.findByIdAndDeletedAtIsNull(entity.getId())).thenReturn(Optional.of(entity));
 
-        // when
+
         DownloadUrlResponse response = fileService.createDownloadUrl(entity.getId());
 
-        // then
+
         assertThat(response.expiresAt()).isEqualTo(FIXED_NOW.plus(DOWNLOAD_TTL));
         assertThat(response.url())
                 .isEqualTo(URI.create("https://files.example/" + PHYSICAL_IMPORTS + "/" + entity.getObjectKey()));
@@ -313,23 +313,23 @@ class FileServiceTest {
     @Test
     @DisplayName("delete by owner sets deletedAt to the fixed clock instant")
     void delete_byOwner_setsDeletedAtToFixedNow() {
-        // given
+
         UUID ownerId = UUID.randomUUID();
         FileEntity entity = activeFile(UUID.randomUUID(), ownerId);
         when(files.findByIdAndDeletedAtIsNull(entity.getId())).thenReturn(Optional.of(entity));
         when(security.requireUserId()).thenReturn(ownerId);
 
-        // when
+
         fileService.delete(entity.getId());
 
-        // then
+
         assertThat(entity.getDeletedAt()).isEqualTo(FIXED_NOW);
     }
 
     @Test
     @DisplayName("delete by ADMIN who is not the owner still marks the file deleted")
     void delete_byAdminNonOwner_setsDeletedAtToFixedNow() {
-        // given
+
         UUID ownerId = UUID.randomUUID();
         UUID adminId = UUID.randomUUID();
         FileEntity entity = activeFile(UUID.randomUUID(), ownerId);
@@ -337,17 +337,17 @@ class FileServiceTest {
         when(security.requireUserId()).thenReturn(adminId);
         when(security.hasRole("ADMIN")).thenReturn(true);
 
-        // when
+
         fileService.delete(entity.getId());
 
-        // then
+
         assertThat(entity.getDeletedAt()).isEqualTo(FIXED_NOW);
     }
 
     @Test
     @DisplayName("delete by another non-admin user is FORBIDDEN and deletedAt stays null")
     void delete_byOtherUser_throwsForbiddenAndLeavesDeletedAtNull() {
-        // given
+
         UUID ownerId = UUID.randomUUID();
         UUID otherId = UUID.randomUUID();
         FileEntity entity = activeFile(UUID.randomUUID(), ownerId);
@@ -355,7 +355,7 @@ class FileServiceTest {
         when(security.requireUserId()).thenReturn(otherId);
         when(security.hasRole("ADMIN")).thenReturn(false);
 
-        // when / then
+
         assertFtsError(() -> fileService.delete(entity.getId()), "FORBIDDEN", HttpStatus.FORBIDDEN);
         assertThat(entity.getDeletedAt()).isNull();
     }
@@ -437,7 +437,7 @@ class FileServiceTest {
 
         @Override
         public void ensureBucket(String bucket) {
-            // no-op: unit tests do not require bucket provisioning
+
         }
 
         @Override

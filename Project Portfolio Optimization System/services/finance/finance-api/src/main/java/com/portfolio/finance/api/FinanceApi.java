@@ -18,10 +18,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.multipart.MultipartFile;
 
-/**
- * Finance import and snapshot contract ({@code /api/v1/finance}).
- * Bytes go to FTS; this service parses CSV, stores cash flows and publishes an immutable snapshot.
- */
+
 @RequestMapping("/api/v1/finance")
 public interface FinanceApi {
 

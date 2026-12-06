@@ -32,7 +32,7 @@ function readRaw(userId: string): StoredAvatar {
       return { kind: "photo", photo: legacy, source: legacy, zoom: 1, offsetX: 0, offsetY: 0 };
     }
   } catch {
-    /* ignore broken storage */
+
   }
   return { kind: "initials" };
 }

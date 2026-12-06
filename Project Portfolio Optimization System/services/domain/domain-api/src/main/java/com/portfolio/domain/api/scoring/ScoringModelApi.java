@@ -7,9 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-/**
- * Read contract for scoring models and their weights ({@code /api/v1/scoring-models}).
- */
+
 @RequestMapping("/api/v1/scoring-models")
 public interface ScoringModelApi {
 
