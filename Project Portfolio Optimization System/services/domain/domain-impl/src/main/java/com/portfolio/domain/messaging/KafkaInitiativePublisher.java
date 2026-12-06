@@ -39,7 +39,6 @@ public class KafkaInitiativePublisher implements ProjectEventPublisher {
 
     private void publish(String topic, String key, byte[] payload, String contextId) {
         try {
-            log.info("kafka publish topic={} key={}", topic, key);
             kafka.send(topic, key, payload).whenComplete((result, error) -> {
                 if (error != null) {
                     log.warn("Notification publish failed for {}: {}", contextId, error.getMessage());

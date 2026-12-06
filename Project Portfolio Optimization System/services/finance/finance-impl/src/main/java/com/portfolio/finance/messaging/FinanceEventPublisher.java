@@ -61,7 +61,6 @@ public class FinanceEventPublisher {
 
     private void send(String topic, String key, byte[] payload) {
         try {
-            log.info("kafka publish topic={} key={}", topic, key);
             kafka.send(topic, key, payload).whenComplete((result, error) -> {
                 if (error != null) {
                     log.warn("Kafka publish to {} failed: {}", topic, error.getMessage());

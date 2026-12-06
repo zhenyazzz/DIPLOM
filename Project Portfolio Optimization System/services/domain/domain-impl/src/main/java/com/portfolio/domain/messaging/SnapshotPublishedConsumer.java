@@ -22,7 +22,6 @@ public class SnapshotPublishedConsumer {
 
     @KafkaListener(topics = Topics.SNAPSHOTS, groupId = "portfolio-domain")
     public void onSnapshot(ConsumerRecord<String, byte[]> record) {
-        log.info("kafka consume topic={} key={}", Topics.SNAPSHOTS, record.key());
         SnapshotPublishedEvent event;
         try {
             event = SnapshotPublishedEvent.parseFrom(record.value());

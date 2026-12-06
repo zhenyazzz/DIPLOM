@@ -19,7 +19,6 @@ public class NotificationInbox {
 
     @KafkaListener(topics = Topics.NOTIFICATIONS, groupId = "portfolio-notify")
     public void onNotification(ConsumerRecord<String, byte[]> record) {
-        log.info("kafka consume topic={} key={}", Topics.NOTIFICATIONS, record.key());
         NotificationEvent event;
         try {
             event = NotificationEvent.parseFrom(record.value());
