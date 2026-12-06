@@ -33,12 +33,25 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:14318/v1/traces}
+
 portfolio:
   security:
     jwt:
       secret: ${CORE_JWT_SECRET:}
     permit-all:
       - GET:/actuator/health
+      - GET:/actuator/prometheus
 
 finance:
   grpc:

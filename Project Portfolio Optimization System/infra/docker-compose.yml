@@ -88,6 +88,7 @@ services:
       REDIS_PORT: 6379
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
       IDENTITY_GRPC_PORT: 9080
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   domain:
     profiles: [apps]
@@ -116,6 +117,7 @@ services:
       CALC_GRPC: calc:9081
       FINANCE_GRPC: finance:9082
       FTS_GRPC: fts:9083
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   calc:
     profiles: [apps]
@@ -128,6 +130,7 @@ services:
     environment:
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
       CALC_GRPC_PORT: 9081
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   finance:
     profiles: [apps]
@@ -154,6 +157,7 @@ services:
       KAFKA_BOOTSTRAP: kafka:29092
       FINANCE_GRPC_PORT: 9082
       FTS_GRPC: fts:9083
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   notify:
     profiles: [apps]
@@ -184,6 +188,7 @@ services:
       NOTIFY_MAIL_FROM: ${NOTIFY_MAIL_FROM:-}
       NOTIFY_MAIL_OVERRIDE_TO: ${NOTIFY_MAIL_OVERRIDE_TO:-}
       NOTIFY_APP_BASE_URL: ${NOTIFY_APP_BASE_URL:-http://localhost:5173}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   fts:
     profiles: [apps]
@@ -208,6 +213,7 @@ services:
       MINIO_SECRET_KEY: portfolio-secret
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
       FTS_GRPC_PORT: 9083
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   gateway:
     profiles: [apps]
@@ -231,6 +237,7 @@ services:
       NOTIFY_URL: http://notify:8087
       IDENTITY_GRPC: identity:9080
       DOMAIN_GRPC: domain:9084
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   frontend:
     build: ../frontend
@@ -279,6 +286,18 @@ services:
       - ./observability/tempo-config.yml:/etc/tempo/tempo-config.yml:ro
       - portfolio_tempo_data:/var/tempo
 
+  promtail:
+    profiles: [observability]
+    image: grafana/promtail:3.7.11
+    container_name: portfolio-promtail
+    command:
+      - -config.file=/etc/promtail/promtail-config.yml
+    volumes:
+      - ./observability/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+
   grafana:
     profiles: [observability]
     image: grafana/grafana:13.3.2
@@ -287,15 +306,18 @@ services:
       - prometheus
       - loki
       - tempo
+      - promtail
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
       GF_USERS_DEFAULT_THEME: dark
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_FEATURE_TOGGLES_ENABLE: traceqlEditor
     ports:
       - "13000:3000"
     volumes:
       - portfolio_grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
 
 volumes:
   portfolio_pg_data:

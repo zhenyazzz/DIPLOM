@@ -1,0 +1,28 @@
+---
+description: Ban markdown docs, stubs, and temporary half-fixes
+alwaysApply: true
+---
+
+# No markdown dumps, no stubs, no temporary fixes
+
+## Markdown
+
+Do not create or edit `.md` / `.markdown` files in the repo.
+
+Allowed exceptions only:
+
+- `AGENTS.md` (root and service-level agent guides already in the repo)
+- `.cursor/rules/*.mdc`
+
+Do not add README, NOTES, TODO markdown, observability writeups, or "follow-up" docs. Put explanations in Obsidian outside the repo.
+
+## No stubs / half-work
+
+Forbidden:
+
+- Placeholder configs "for later"
+- Temporary hacks, TODOs in code, unfinished adapters
+- "Scaffold now, wire in the next task"
+- Partial features that cannot be used as delivered
+
+Ship complete, working changes only. If the stack is added (e.g. PGLT), it must start and be usable (provisioning, scrape, datasources) in the same change.

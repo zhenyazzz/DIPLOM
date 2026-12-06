@@ -1,11 +1,18 @@
 # Project Portfolio Optimizer
 
+## Запреты для агента
+
+- **Markdown**: не создавать и не править `.md` (кроме уже существующих `AGENTS.md` и `.cursor/rules/*.mdc`). README / заметки / «follow-up» в репо не писать; пояснения — в Obsidian вне репо.
+- **Заготовки и временные фиксы запрещены**: никаких stub/scaffold «на потом», полупроводки, хаков и недоделок. Сдача только полноценно рабочим изменением.
+- **Комментарии в коде** — полный запрет (см. ниже).
+- **Java `var`** — запрещён.
+
 ## Observability (ЛР7)
 
-- HTTP: `X-Trace-Id` / `X-Correlation-Id` → MDC `traceId` (`CorrelationIdFilter` в `common-security`).
-- gRPC: metadata `x-trace-id`, логи method/status/duration (`GrpcTrace` в `service-contracts`).
+- HTTP: `X-Trace-Id` / `X-Correlation-Id` → MDC `traceId` (`CorrelationIdFilter`).
+- gRPC: metadata `x-trace-id`, логи method/status/duration (`GrpcTrace`).
 - Kafka: header `traceId`, логи publish/consume (`KafkaTrace`).
-- Контейнеры PGLT (профиль `observability`): Prometheus / Grafana / Loki / Tempo — см. `infra/observability/README.md`. Полная проводка конфигов — отдельная задача.
+- PGLT профиль `observability`: Prometheus `19090`, Grafana `13000` (admin/admin), Loki `13100`, Tempo `13200` / OTLP `14317`–`14318`, Promtail → Loki. Grafana datasources provisioning в `infra/observability/grafana/`.
 
 ## Java: запрет `var`
 
