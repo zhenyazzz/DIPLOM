@@ -22,7 +22,9 @@ public final class GrpcServerLifecycle implements SmartLifecycle {
 
     @Override
     public void start() {
-        ServerBuilder<?> builder = ServerBuilder.forPort(port).maxInboundMessageSize(GrpcChannels.MAX_MESSAGE_BYTES);
+        ServerBuilder<?> builder = ServerBuilder.forPort(port)
+                .maxInboundMessageSize(GrpcChannels.MAX_MESSAGE_BYTES)
+                .intercept(GrpcTrace.serverInterceptor());
         for (BindableService service : services) {
             builder.addService(service);
         }

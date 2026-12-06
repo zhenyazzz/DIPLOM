@@ -4,9 +4,11 @@ import com.portfolio.contracts.PortfolioEvents;
 import com.portfolio.contracts.Topics;
 import com.portfolio.contracts.events.NotificationEvent;
 import com.portfolio.contracts.events.SnapshotPublishedEvent;
+import com.portfolio.contracts.support.KafkaTrace;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -60,8 +62,10 @@ public class FinanceEventPublisher {
     }
 
     private void send(String topic, String key, byte[] payload) {
+        ProducerRecord<String, byte[]> record = KafkaTrace.record(topic, key, payload);
         try {
-            kafka.send(topic, key, payload).whenComplete((result, error) -> {
+            KafkaTrace.logPublish(log, topic, key);
+            kafka.send(record).whenComplete((result, error) -> {
                 if (error != null) {
                     log.warn("Kafka publish to {} failed: {}", topic, error.getMessage());
                 }

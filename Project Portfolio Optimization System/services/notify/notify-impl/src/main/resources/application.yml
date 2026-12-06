@@ -60,3 +60,7 @@ notify:
     override-to: ${NOTIFY_MAIL_OVERRIDE_TO:}
     app-base-url: ${NOTIFY_APP_BASE_URL:http://localhost:5173}
   internal-api-key: ${INTERNAL_API_KEY:}
+
+logging:
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{traceId:-}] %logger{36} - %msg%n"

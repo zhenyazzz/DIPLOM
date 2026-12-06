@@ -3,11 +3,13 @@ package com.portfolio.domain.messaging;
 import com.portfolio.contracts.PortfolioEvents;
 import com.portfolio.contracts.Topics;
 import com.portfolio.contracts.events.NotificationEvent;
+import com.portfolio.contracts.support.KafkaTrace;
 import com.portfolio.domain.api.project.dto.ProjectCardResponse;
 import com.portfolio.domain.project.service.ProjectEventPublisher;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -33,12 +35,15 @@ public class KafkaInitiativePublisher implements ProjectEventPublisher {
                 .setRelatedEntityType("PROJECT")
                 .setRelatedEntityId(card.id().toString())
                 .build();
-        publish(Topics.NOTIFICATIONS, card.ownerId().toString(), event.toByteArray(), card.id().toString());
+        String key = card.ownerId().toString();
+        publish(Topics.NOTIFICATIONS, key, event.toByteArray(), card.id().toString());
     }
 
     private void publish(String topic, String key, byte[] payload, String contextId) {
+        ProducerRecord<String, byte[]> record = KafkaTrace.record(topic, key, payload);
         try {
-            kafka.send(topic, key, payload).whenComplete((result, error) -> {
+            KafkaTrace.logPublish(log, topic, key);
+            kafka.send(record).whenComplete((result, error) -> {
                 if (error != null) {
                     log.warn("Notification publish failed for {}: {}", contextId, error.getMessage());
                 }

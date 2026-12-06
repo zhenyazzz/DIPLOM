@@ -5,6 +5,7 @@ import com.portfolio.common.security.autoconfigure.PortfolioSecurityProperties.P
 import com.portfolio.common.security.context.SecuritySupport;
 import com.portfolio.common.security.jwt.AccessTokenVerifier;
 import com.portfolio.common.security.jwt.JwtRoleClaims;
+import com.portfolio.common.security.trace.CorrelationIdFilter;
 import com.portfolio.common.security.web.ProblemDetailsAccessDeniedHandler;
 import com.portfolio.common.security.web.ProblemDetailsAuthEntryPoint;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +18,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.http.HttpMethod;
@@ -43,6 +45,16 @@ public class PortfolioSecurityAutoConfiguration {
 
     public PortfolioSecurityAutoConfiguration(PortfolioSecurityProperties properties) {
         properties.validate();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    FilterRegistrationBean<CorrelationIdFilter> correlationIdFilterRegistration() {
+        FilterRegistrationBean<CorrelationIdFilter> registration = new FilterRegistrationBean<>();
+        registration.setFilter(new CorrelationIdFilter());
+        registration.setOrder(org.springframework.core.Ordered.HIGHEST_PRECEDENCE + 20);
+        registration.addUrlPatterns("/*");
+        return registration;
     }
 
     @Bean

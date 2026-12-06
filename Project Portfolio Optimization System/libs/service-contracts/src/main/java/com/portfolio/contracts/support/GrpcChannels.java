@@ -13,6 +13,7 @@ public final class GrpcChannels {
         return ManagedChannelBuilder.forTarget(target)
                 .usePlaintext()
                 .maxInboundMessageSize(MAX_MESSAGE_BYTES)
+                .intercept(GrpcTrace.clientInterceptor())
                 .build();
     }
 }

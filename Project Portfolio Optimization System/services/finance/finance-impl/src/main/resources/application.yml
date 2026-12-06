@@ -47,3 +47,7 @@ finance:
   clients:
     fts-url: ${FTS_URL:http://localhost:8083}
     notify-url: ${NOTIFY_URL:http://localhost:8087}
+
+logging:
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{traceId:-}] %logger{36} - %msg%n"

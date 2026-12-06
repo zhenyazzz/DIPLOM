@@ -239,6 +239,68 @@ services:
     ports:
       - "5173:80"
 
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.16.0
+    container_name: portfolio-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    ports:
+      - "19090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - portfolio_prometheus_data:/prometheus
+
+  loki:
+    profiles: [observability]
+    image: grafana/loki:3.7.11
+    container_name: portfolio-loki
+    command:
+      - -config.file=/etc/loki/loki-config.yml
+    ports:
+      - "13100:3100"
+    volumes:
+      - ./observability/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - portfolio_loki_data:/loki
+
+  tempo:
+    profiles: [observability]
+    image: grafana/tempo:2.8.2
+    container_name: portfolio-tempo
+    command:
+      - -config.file=/etc/tempo/tempo-config.yml
+    ports:
+      - "13200:3200"
+      - "14317:4317"
+      - "14318:4318"
+    volumes:
+      - ./observability/tempo-config.yml:/etc/tempo/tempo-config.yml:ro
+      - portfolio_tempo_data:/var/tempo
+
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:13.3.2
+    container_name: portfolio-grafana
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: dark
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    ports:
+      - "13000:3000"
+    volumes:
+      - portfolio_grafana_data:/var/lib/grafana
+
 volumes:
   portfolio_pg_data:
   portfolio_minio_data:
+  portfolio_prometheus_data:
+  portfolio_loki_data:
+  portfolio_tempo_data:
+  portfolio_grafana_data:

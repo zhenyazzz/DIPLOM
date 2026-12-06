@@ -16,6 +16,7 @@ import com.portfolio.domain.project.support.ProjectStatuses;
 import com.portfolio.domain.reference.entity.DepartmentEntity;
 import com.portfolio.contracts.PortfolioEvents;
 import com.portfolio.domain.reference.entity.StrategicGoalEntity;
+import com.portfolio.common.security.trace.ScenarioLog;
 import com.portfolio.domain.reference.repository.DepartmentRepository;
 import com.portfolio.domain.reference.repository.StrategicGoalRepository;
 import java.math.BigDecimal;
@@ -27,12 +28,14 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -93,6 +96,7 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
                 .toList();
         goals.saveAll(links);
         ProjectCardResponse card = queries.get(id);
+        ScenarioLog.step(log, "initiative-lifecycle", "register", card.code());
         publish(card, PortfolioEvents.INITIATIVE_REGISTERED, null);
         return card;
     }
@@ -175,11 +179,13 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
                     "ILLEGAL_STATUS_TRANSITION",
                     "Cannot change status from " + project.getStatus() + " to " + target);
         }
+        String from = project.getStatus();
         project.setStatus(target);
         if (extra != null) {
             extra.accept(project);
         }
         projects.save(project);
+        ScenarioLog.step(log, "initiative-lifecycle", "transition", from + "->" + target + " id=" + id);
         return queries.get(id);
     }
 

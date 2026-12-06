@@ -1,5 +1,12 @@
 # Project Portfolio Optimizer
 
+## Observability (ЛР7)
+
+- HTTP: `X-Trace-Id` / `X-Correlation-Id` → MDC `traceId` (`CorrelationIdFilter` в `common-security`).
+- gRPC: metadata `x-trace-id`, логи method/status/duration (`GrpcTrace` в `service-contracts`).
+- Kafka: header `traceId`, логи publish/consume (`KafkaTrace`).
+- Контейнеры PGLT (профиль `observability`): Prometheus / Grafana / Loki / Tempo — см. `infra/observability/README.md`. Полная проводка конфигов — отдельная задача.
+
 ## Java: запрет `var`
 
 В Java **нельзя** использовать `var`. Всегда явный тип переменной (`PublishedSnapshot snapshot = ...`, не `var snapshot = ...`). То же в тестах. Существующие `var` удаляем при правке файла / массовой зачистке.

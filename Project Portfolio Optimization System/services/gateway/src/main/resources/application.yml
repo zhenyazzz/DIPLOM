@@ -114,3 +114,7 @@ gateway:
   login-rate-limit:
     capacity: ${GATEWAY_LOGIN_RATE_LIMIT_CAPACITY:5}
     window: ${GATEWAY_LOGIN_RATE_LIMIT_WINDOW:1m}
+
+logging:
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{traceId:-}] %logger{36} - %msg%n"

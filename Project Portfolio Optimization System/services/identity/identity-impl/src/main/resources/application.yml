@@ -52,3 +52,7 @@ portfolio:
 identity:
   grpc:
     port: ${IDENTITY_GRPC_PORT:9080}
+
+logging:
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{traceId:-}] %logger{36} - %msg%n"
