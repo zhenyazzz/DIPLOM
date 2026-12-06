@@ -161,6 +161,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       kafka:
         condition: service_started
     environment:
@@ -168,6 +170,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
       SPRING_DATASOURCE_USERNAME: portfolio
       SPRING_DATASOURCE_PASSWORD: portfolio
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
       CALC_URL: http://calc:8081
       FINANCE_URL: http://finance:8082

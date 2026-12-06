@@ -191,7 +191,7 @@ class ProjectLifecycleServiceTest {
     void registerCreatesDraftWithGoals() {
         when(projects.existsByCode("PRJ-NEW")).thenReturn(false);
         when(departments.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department()));
-        when(strategicGoals.findAllById(Set.of(GOAL_ID))).thenReturn(List.of(goal()));
+        when(strategicGoals.findById(GOAL_ID)).thenReturn(Optional.of(goal()));
         when(projects.save(any(ProjectEntity.class))).thenAnswer(invocation -> {
             ProjectEntity entity = invocation.getArgument(0);
             if (entity.getId() == null) {
