@@ -31,6 +31,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -222,7 +223,7 @@ class FilesApiIntegrationTest extends IntegrationTest {
     }
 
     private ResultActions upload(String token, String bucket, MockMultipartFile file) throws Exception {
-        var request = multipart("/api/v1/files").param("bucket", bucket);
+        MockMultipartHttpServletRequestBuilder request = multipart("/api/v1/files").param("bucket", bucket);
         if (file != null) {
             request.file(file);
         }

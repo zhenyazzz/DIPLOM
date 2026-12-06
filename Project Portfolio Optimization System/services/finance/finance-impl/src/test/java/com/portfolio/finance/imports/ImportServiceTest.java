@@ -12,6 +12,7 @@ import com.google.protobuf.ByteString;
 import com.portfolio.common.security.context.SecuritySupport;
 import com.portfolio.contracts.fts.FileContent;
 import com.portfolio.contracts.fts.FileMetadata;
+import com.portfolio.finance.api.dto.ImportSessionResponse;
 import com.portfolio.finance.api.dto.PublishImportRequest;
 import com.portfolio.finance.api.dto.SnapshotResponse;
 import com.portfolio.finance.error.FinanceException;
@@ -98,7 +99,8 @@ class ImportServiceTest {
         when(sessions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         byte[] csv = csv("-100", "110");
 
-        var response = service.create(new MockMultipartFile("file", "flows.csv", "text/csv", csv), null);
+        ImportSessionResponse response =
+                service.create(new MockMultipartFile("file", "flows.csv", "text/csv", csv), null);
 
         assertThat(response.status()).isEqualTo(ImportStatus.READY_FOR_REVIEW);
         assertThat(response.fileId()).isEqualTo(FILE);
@@ -117,7 +119,8 @@ class ImportServiceTest {
         when(projectLookup.resolveCodes(any())).thenReturn(Map.of());
         byte[] csv = ("project_code,period_index,amount\nUNKNOWN-CODE,0,10\n").getBytes(StandardCharsets.UTF_8);
 
-        var response = service.create(new MockMultipartFile("file", "flows.csv", "text/csv", csv), null);
+        ImportSessionResponse response =
+                service.create(new MockMultipartFile("file", "flows.csv", "text/csv", csv), null);
 
         assertThat(response.status()).isEqualTo(ImportStatus.COMPLETED_WITH_ERRORS);
         assertThat(response.errors()).extracting("code").containsExactly("UNKNOWN_PROJECT_CODE");

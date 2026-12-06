@@ -1,0 +1,13 @@
+---
+description: Absolute ban on Java var keyword
+alwaysApply: true
+---
+
+# No Java `var`
+
+Never use `var` in Java source or tests. Always write the explicit type.
+
+Bad: `var snapshot = finance.publishedSnapshot();`
+Good: `PublishedSnapshot snapshot = finance.publishedSnapshot();`
+
+When editing a file that contains `var`, replace those usages with explicit types in the same commit.

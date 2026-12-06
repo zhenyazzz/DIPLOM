@@ -20,8 +20,9 @@ class UpstreamErrorResolverTest {
 
     @Test
     void resourceAccessExceptionWrappingConnectExceptionIsBadGatewayUnavailable() throws Exception {
-        var ex = new ResourceAccessException("I/O error", new ConnectException("Connection refused"));
-        var response = new MockHttpServletResponse();
+        ResourceAccessException ex =
+                new ResourceAccessException("I/O error", new ConnectException("Connection refused"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
         ModelAndView mav = resolver.resolveException(new MockHttpServletRequest(), response, null, ex);
 
@@ -34,8 +35,9 @@ class UpstreamErrorResolverTest {
 
     @Test
     void resourceAccessExceptionWrappingSocketTimeoutIsGatewayTimeout() throws Exception {
-        var ex = new ResourceAccessException("I/O error", new SocketTimeoutException("Read timed out"));
-        var response = new MockHttpServletResponse();
+        ResourceAccessException ex =
+                new ResourceAccessException("I/O error", new SocketTimeoutException("Read timed out"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
         ModelAndView mav = resolver.resolveException(new MockHttpServletRequest(), response, null, ex);
 
@@ -46,8 +48,8 @@ class UpstreamErrorResolverTest {
 
     @Test
     void httpConnectTimeoutIsBadGatewayUnavailableNotTimeout() throws Exception {
-        var ex = new HttpConnectTimeoutException("connect timed out");
-        var response = new MockHttpServletResponse();
+        HttpConnectTimeoutException ex = new HttpConnectTimeoutException("connect timed out");
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
         ModelAndView mav = resolver.resolveException(new MockHttpServletRequest(), response, null, ex);
 
@@ -58,7 +60,7 @@ class UpstreamErrorResolverTest {
 
     @Test
     void unrelatedExceptionIsNotHandled() throws Exception {
-        var response = new MockHttpServletResponse();
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
         ModelAndView mav = resolver.resolveException(
                 new MockHttpServletRequest(), response, null, new IllegalStateException("boom"));
@@ -70,7 +72,7 @@ class UpstreamErrorResolverTest {
 
     @Test
     void committedResponseIsNotHandled() throws Exception {
-        var response = new MockHttpServletResponse();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         response.flushBuffer();
 
         ModelAndView mav = resolver.resolveException(

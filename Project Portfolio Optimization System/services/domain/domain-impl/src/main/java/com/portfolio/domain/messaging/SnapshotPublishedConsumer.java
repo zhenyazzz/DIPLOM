@@ -3,6 +3,7 @@ package com.portfolio.domain.messaging;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.portfolio.contracts.Topics;
 import com.portfolio.contracts.events.SnapshotPublishedEvent;
+import com.portfolio.contracts.finance.PublishedSnapshot;
 import com.portfolio.domain.error.DomainException;
 import com.portfolio.domain.integration.FinanceClient;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +30,7 @@ public class SnapshotPublishedConsumer {
         }
         try {
             try {
-                var snapshot = finance.publishedSnapshot();
+                PublishedSnapshot snapshot = finance.publishedSnapshot();
                 log.info(
                         "Snapshot {} published, current published snapshot is {}",
                         event.getSnapshotId(),
