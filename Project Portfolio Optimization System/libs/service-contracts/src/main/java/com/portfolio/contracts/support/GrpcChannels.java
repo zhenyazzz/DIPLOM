@@ -2,6 +2,8 @@ package com.portfolio.contracts.support;
 
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.instrumentation.grpc.v1_6.GrpcTelemetry;
 
 public final class GrpcChannels {
 
@@ -9,10 +11,12 @@ public final class GrpcChannels {
 
     private GrpcChannels() {}
 
-    public static ManagedChannel open(String target) {
+    public static ManagedChannel open(String target, OpenTelemetry openTelemetry) {
+        GrpcTelemetry telemetry = GrpcTelemetry.create(openTelemetry);
         return ManagedChannelBuilder.forTarget(target)
                 .usePlaintext()
                 .maxInboundMessageSize(MAX_MESSAGE_BYTES)
+                .intercept(telemetry.createClientInterceptor())
                 .build();
     }
 }

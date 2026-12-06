@@ -25,6 +25,7 @@ import com.portfolio.domain.scoring.support.AssessmentStatuses;
 import com.portfolio.domain.scoring.support.MinMaxNormalization;
 import com.portfolio.domain.scoring.support.ScoreFingerprint;
 import com.portfolio.domain.scoring.support.ScoreMappings;
+import com.portfolio.common.security.trace.ScenarioLog;
 import com.portfolio.domain.scoring.support.ScoringExceptions;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -39,9 +40,11 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ScoreCalculationServiceImpl implements ScoreCalculationService {
@@ -95,6 +98,7 @@ public class ScoreCalculationServiceImpl implements ScoreCalculationService {
         }
         complete.sort(Comparator.naturalOrder());
 
+        ScenarioLog.step(log, "score-calculation", "calc-request", "model=" + model.getId() + " projects=" + complete.size());
         SawResponse response = score(buildRequest(lines, complete, byProject));
         Map<UUID, SawScore> byId = indexScores(response);
         List<List<BigDecimal>> normalized = MinMaxNormalization.normalize(rawMatrix(lines, complete, byProject), directions(lines));
@@ -112,6 +116,7 @@ public class ScoreCalculationServiceImpl implements ScoreCalculationService {
         saved.sort(Comparator.comparing(ProjectScoreResponse::totalScore)
                 .reversed()
                 .thenComparing(ProjectScoreResponse::projectId));
+        ScenarioLog.step(log, "score-calculation", "persist-scores", "saved=" + saved.size());
         return saved;
     }
 

@@ -6,6 +6,7 @@ import com.portfolio.contracts.events.NotificationEvent;
 import com.portfolio.notify.service.NotificationIngestService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
@@ -17,10 +18,10 @@ public class NotificationInbox {
     private final NotificationIngestService ingest;
 
     @KafkaListener(topics = Topics.NOTIFICATIONS, groupId = "portfolio-notify")
-    public void onNotification(byte[] payload) {
+    public void onNotification(ConsumerRecord<String, byte[]> record) {
         NotificationEvent event;
         try {
-            event = NotificationEvent.parseFrom(payload);
+            event = NotificationEvent.parseFrom(record.value());
         } catch (InvalidProtocolBufferException ex) {
             log.warn("Dropped malformed notification event");
             return;
@@ -28,10 +29,7 @@ public class NotificationInbox {
         try {
             ingest.accept(event);
         } catch (RuntimeException ex) {
-            log.warn(
-                    "Failed to ingest notification {}: {}",
-                    event.getEventId(),
-                    ex.getMessage());
+            log.warn("Failed to ingest notification {}: {}", event.getEventId(), ex.getMessage());
         }
     }
 }

@@ -33,7 +33,8 @@ public class KafkaInitiativePublisher implements ProjectEventPublisher {
                 .setRelatedEntityType("PROJECT")
                 .setRelatedEntityId(card.id().toString())
                 .build();
-        publish(Topics.NOTIFICATIONS, card.ownerId().toString(), event.toByteArray(), card.id().toString());
+        String key = card.ownerId().toString();
+        publish(Topics.NOTIFICATIONS, key, event.toByteArray(), card.id().toString());
     }
 
     private void publish(String topic, String key, byte[] payload, String contextId) {

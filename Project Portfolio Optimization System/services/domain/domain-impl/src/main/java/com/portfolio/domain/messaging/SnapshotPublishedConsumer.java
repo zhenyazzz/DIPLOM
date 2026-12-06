@@ -8,6 +8,7 @@ import com.portfolio.domain.error.DomainException;
 import com.portfolio.domain.integration.FinanceClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
@@ -20,10 +21,10 @@ public class SnapshotPublishedConsumer {
     private final StaleRunMarker runs;
 
     @KafkaListener(topics = Topics.SNAPSHOTS, groupId = "portfolio-domain")
-    public void onSnapshot(byte[] payload) {
+    public void onSnapshot(ConsumerRecord<String, byte[]> record) {
         SnapshotPublishedEvent event;
         try {
-            event = SnapshotPublishedEvent.parseFrom(payload);
+            event = SnapshotPublishedEvent.parseFrom(record.value());
         } catch (InvalidProtocolBufferException ex) {
             log.warn("Dropped malformed snapshot event");
             return;

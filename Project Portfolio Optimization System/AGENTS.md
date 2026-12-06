@@ -1,5 +1,19 @@
 # Project Portfolio Optimizer
 
+## Запреты для агента
+
+- **Markdown**: не создавать и не править `.md` (кроме уже существующих `AGENTS.md` и `.cursor/rules/*.mdc`). README / заметки / «follow-up» в репо не писать; пояснения — в Obsidian вне репо.
+- **Заготовки и временные фиксы запрещены**: никаких stub/scaffold «на потом», полупроводки, хаков и недоделок. Сдача только полноценно рабочим изменением.
+- **Комментарии в коде** — полный запрет (см. ниже).
+- **Java `var`** — запрещён.
+
+## Observability (ЛР7)
+
+- HTTP: Micrometer Tracing (W3C `traceparent`) → MDC `traceId`/`spanId` автоматически.
+- gRPC: `opentelemetry-grpc-1.6` `GrpcTelemetry` на client/server (`GrpcChannels` / `GrpcServerLifecycle`).
+- Kafka: `spring.kafka.template.observation-enabled` + `spring.kafka.listener.observation-enabled` (W3C `traceparent`).
+- PGLT профиль `observability`: Prometheus `19090`, Grafana `13000` (admin/admin), Loki `13100`, Tempo `13200` / OTLP `14317`–`14318`, Promtail → Loki. Grafana datasources provisioning в `infra/observability/grafana/`.
+
 ## Java: запрет `var`
 
 В Java **нельзя** использовать `var`. Всегда явный тип переменной (`PublishedSnapshot snapshot = ...`, не `var snapshot = ...`). То же в тестах. Существующие `var` удаляем при правке файла / массовой зачистке.

@@ -39,6 +39,18 @@ app:
   cookie:
     secure: ${CORE_COOKIE_SECURE:false}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:14318/v1/traces}
+
 portfolio:
   security:
     jwt:
@@ -48,7 +60,13 @@ portfolio:
       - POST:/api/v1/auth/login
       - POST:/api/v1/auth/refresh
       - POST:/api/v1/auth/logout
+      - GET:/actuator/health
+      - GET:/actuator/prometheus
 
 identity:
   grpc:
     port: ${IDENTITY_GRPC_PORT:9080}
+
+logging:
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{traceId:-}] %logger{36} - %msg%n"

@@ -30,8 +30,11 @@ spring:
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    template:
+      observation-enabled: true
     listener:
       missing-topics-fatal: false
+      observation-enabled: true
   mail:
     host: ${NOTIFY_MAIL_HOST:smtp.gmail.com}
     port: ${NOTIFY_MAIL_PORT:587}
@@ -44,12 +47,25 @@ spring:
           starttls:
             enable: true
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:14318/v1/traces}
+
 portfolio:
   security:
     jwt:
       secret: ${CORE_JWT_SECRET:}
     permit-all:
       - GET:/actuator/health
+      - GET:/actuator/prometheus
       - GET:/ws/**
 
 notify:
@@ -60,3 +76,7 @@ notify:
     override-to: ${NOTIFY_MAIL_OVERRIDE_TO:}
     app-base-url: ${NOTIFY_APP_BASE_URL:http://localhost:5173}
   internal-api-key: ${INTERNAL_API_KEY:}
+
+logging:
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{traceId:-}] %logger{36} - %msg%n"

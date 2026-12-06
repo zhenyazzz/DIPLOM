@@ -33,8 +33,23 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+    template:
+      observation-enabled: true
     listener:
       missing-topics-fatal: false
+      observation-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:14318/v1/traces}
 
 portfolio:
   security:
@@ -42,6 +57,7 @@ portfolio:
       secret: ${CORE_JWT_SECRET:}
     permit-all:
       - GET:/actuator/health
+      - GET:/actuator/prometheus
 
 domain:
   grpc:
@@ -54,3 +70,7 @@ domain:
     finance-url: ${FINANCE_URL:http://localhost:8082}
     fts-url: ${FTS_URL:http://localhost:8083}
     notify-url: ${NOTIFY_URL:http://localhost:8087}
+
+logging:
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{traceId:-}] %logger{36} - %msg%n"

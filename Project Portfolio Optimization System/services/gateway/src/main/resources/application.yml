@@ -87,7 +87,13 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:14318/v1/traces}
 
 portfolio:
   security:
@@ -99,6 +105,7 @@ portfolio:
       - POST:/api/v1/auth/refresh
       - POST:/api/v1/auth/logout
       - GET:/actuator/health
+      - GET:/actuator/prometheus
       - POST:/graphql
       - GET:/graphql
       - GET:/graphiql
@@ -114,3 +121,7 @@ gateway:
   login-rate-limit:
     capacity: ${GATEWAY_LOGIN_RATE_LIMIT_CAPACITY:5}
     window: ${GATEWAY_LOGIN_RATE_LIMIT_WINDOW:1m}
+
+logging:
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{traceId:-}] %logger{36} - %msg%n"
