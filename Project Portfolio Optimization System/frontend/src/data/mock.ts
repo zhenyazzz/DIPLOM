@@ -1,6 +1,4 @@
-/**
- * Compatibility layer — canonical data lives in portfolio.ts
- */
+
 export {
   portfolioProjects as projects,
   statusLabel,

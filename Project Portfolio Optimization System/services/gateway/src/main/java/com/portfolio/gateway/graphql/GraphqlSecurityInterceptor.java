@@ -27,10 +27,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
-/**
- * GraphQL gate: Bearer JWT → Auth Service Redis session → RBAC on root fields.
- * HTTP stays 200; failures are GraphQL errors with {@code extensions.code}.
- */
+
 @Component
 @RequiredArgsConstructor
 public class GraphqlSecurityInterceptor implements WebGraphQlInterceptor {
@@ -44,7 +41,7 @@ public class GraphqlSecurityInterceptor implements WebGraphQlInterceptor {
         try {
             rootFields = rootFields(request);
         } catch (InvalidSyntaxException | IllegalArgumentException ex) {
-            // Postman GraphQL body mode / empty body → do not 500 the servlet
+
             return Mono.just(errorResponse(
                     request,
                     "BAD_REQUEST",
@@ -160,7 +157,7 @@ public class GraphqlSecurityInterceptor implements WebGraphQlInterceptor {
                 .build();
         String query = request.getDocument();
         if (query == null || query.isBlank()) {
-            // ExecutionInput requires a non-blank query string
+
             query = "{ __typename }";
         }
         ExecutionInput.Builder inputBuilder = ExecutionInput.newExecutionInput().query(query);

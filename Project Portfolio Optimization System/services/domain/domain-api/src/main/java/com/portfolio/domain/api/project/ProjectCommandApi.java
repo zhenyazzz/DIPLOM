@@ -13,10 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
-/**
- * Write contract for initiative lifecycle ({@code /api/v1/projects}).
- * Mutations are business transitions, not generic CRUD.
- */
+
 @RequestMapping("/api/v1/projects")
 public interface ProjectCommandApi {
 

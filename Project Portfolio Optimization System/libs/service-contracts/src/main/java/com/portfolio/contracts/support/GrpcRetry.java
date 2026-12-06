@@ -4,10 +4,7 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import java.util.function.Supplier;
 
-/**
- * Bounded sync retry for transient gRPC failures on blocking stubs.
- * Deadlines stay on each attempt; this helper only re-invokes the call.
- */
+
 public final class GrpcRetry {
 
     public static final int DEFAULT_MAX_ATTEMPTS = 3;

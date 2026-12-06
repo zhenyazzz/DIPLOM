@@ -10,9 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/**
- * Read contract for initiative cards ({@code /api/v1/projects}).
- */
+
 @RequestMapping("/api/v1/projects")
 public interface ProjectQueryApi {
 

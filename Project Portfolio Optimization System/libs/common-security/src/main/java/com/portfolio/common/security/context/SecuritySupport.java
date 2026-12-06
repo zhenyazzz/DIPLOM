@@ -30,9 +30,7 @@ public class SecuritySupport {
         }
     }
 
-    /**
-     * Primary role for callers that expect a single code (ADMIN preferred if present).
-     */
+
     public String requireRole() {
         List<String> roles = requireRoles();
         String primary = JwtRoleClaims.primary(roles);

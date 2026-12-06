@@ -95,7 +95,7 @@ export function PortfoliosPage() {
           return;
         }
       } catch {
-        /* fallback to mock */
+
       }
       if (!cancelled) {
         setCandidates(

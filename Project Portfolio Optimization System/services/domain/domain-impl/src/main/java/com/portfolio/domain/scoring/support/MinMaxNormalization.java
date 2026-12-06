@@ -5,11 +5,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Min-max term stored in {@code criterion_contributions.normalized}. Same scale as calc SAW
- * (8, half up). When min equals max every alternative normalizes to 1. Calc returns only the
- * weighted contribution, so domain fills this term from the same matrix it sent.
- */
+
 public final class MinMaxNormalization {
 
     static final int SCALE = 8;

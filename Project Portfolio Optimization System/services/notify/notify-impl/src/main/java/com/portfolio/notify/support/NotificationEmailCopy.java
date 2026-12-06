@@ -2,7 +2,7 @@ package com.portfolio.notify.support;
 
 import com.portfolio.contracts.PortfolioEvents;
 
-/** Per-event copy and accent for HTML mail (PORTFEL light theme). */
+
 public final class NotificationEmailCopy {
 
     public static final String ACCENT = "#d97757";

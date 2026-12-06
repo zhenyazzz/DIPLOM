@@ -11,9 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/**
- * SAW scores ({@code /api/v1/scores}). Calculation persists current rows; listing is a read.
- */
+
 @RequestMapping("/api/v1/scores")
 public interface ScoreApi {
 

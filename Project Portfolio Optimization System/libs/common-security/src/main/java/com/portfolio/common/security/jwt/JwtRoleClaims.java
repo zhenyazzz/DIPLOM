@@ -7,10 +7,7 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.security.oauth2.jwt.Jwt;
 
-/**
- * Extracts role codes from JWT. Supports {@code roles} (array) and a single string claim
- * (default {@code role}) for backward compatibility.
- */
+
 public final class JwtRoleClaims {
 
     private JwtRoleClaims() {}

@@ -3,7 +3,7 @@ package com.portfolio.notify.support;
 import com.portfolio.contracts.PortfolioEvents;
 import java.util.Set;
 
-/** Which event types also get EMAIL; everything else is IN_APP + WS only. */
+
 public final class NotificationEmailPolicy {
 
     private static final Set<String> EMAIL_EVENTS = Set.of(

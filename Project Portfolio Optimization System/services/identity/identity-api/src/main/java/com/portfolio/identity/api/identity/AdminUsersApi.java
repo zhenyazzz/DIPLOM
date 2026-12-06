@@ -11,9 +11,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-/**
- * Admin user-management contract ({@code /api/v1/admin/users/**}).
- */
+
 @RequestMapping("/api/v1/admin/users")
 public interface AdminUsersApi {
 

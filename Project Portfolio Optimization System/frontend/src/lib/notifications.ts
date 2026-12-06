@@ -12,7 +12,7 @@ export type AppNotification = {
   createdAt: string;
 };
 
-/** Compact JWT shape only — rejects arbitrary strings before opening a socket. */
+
 const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 export function listNotifications(): Promise<AppNotification[]> {

@@ -1,0 +1,16 @@
+---
+description: Absolute ban on comments in source code
+alwaysApply: true
+---
+
+# No code comments
+
+Do not write or leave comments in source code (Java, TypeScript, JavaScript, etc.):
+
+- No Javadoc `/** */` on classes, interfaces, methods, fields, constants, enum values
+- No comments above `@Query` repository methods
+- No block `/* */` or line `//` comments inside or outside methods
+
+Make code self-explanatory via names, small steps, and named constants. Put explanations in Obsidian or docs, never in source.
+
+When editing a file, remove existing comments in that file in the same commit. Do not mass-delete comments outside the current task without agreement.

@@ -3,9 +3,7 @@ package com.portfolio.gateway.graphql;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Server-side RBAC for GraphQL root fields. Roles match identity {@code roles.code}.
- */
+
 public final class GraphqlOperationAccess {
 
     private static final Set<String> ANY_AUTHENTICATED =

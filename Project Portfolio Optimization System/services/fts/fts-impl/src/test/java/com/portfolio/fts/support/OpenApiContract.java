@@ -12,10 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.springframework.test.web.servlet.ResultMatcher;
 
-/**
- * Loads {@code contracts/openapi/fts-v1.yaml} and validates MockMvc <em>responses</em> against it.
- * Request validation is skipped: multipart MockMvc bodies are a known limitation of the library.
- */
+
 public final class OpenApiContract {
 
     private static final OpenApiInteractionValidator VALIDATOR = createValidator();

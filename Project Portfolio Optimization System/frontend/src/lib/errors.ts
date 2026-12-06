@@ -82,7 +82,7 @@ function looksTechnical(text: string): boolean {
   return false;
 }
 
-/** User-facing Russian message; never shows INTERNAL_ERROR/UUID/stack traces. */
+
 export function humanError(err: unknown, fallback: string): string {
   const api = err as ApiError | undefined;
   const detail = api?.detail?.trim();

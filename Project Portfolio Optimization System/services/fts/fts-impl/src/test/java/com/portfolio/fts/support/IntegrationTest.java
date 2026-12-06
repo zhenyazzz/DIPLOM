@@ -44,10 +44,7 @@ public abstract class IntegrationTest {
     @Autowired
     protected MockMvc mockMvc;
 
-    /**
-     * Every FTS MockMvc response is checked against {@code contracts/openapi/fts-v1.yaml}.
-     * The outbound MinIO GET of a presigned URL is not an FTS endpoint and must not go through this helper.
-     */
+
     protected ResultActions perform(RequestBuilder request) throws Exception {
         return mockMvc.perform(request).andExpect(OpenApiContract.validResponse());
     }

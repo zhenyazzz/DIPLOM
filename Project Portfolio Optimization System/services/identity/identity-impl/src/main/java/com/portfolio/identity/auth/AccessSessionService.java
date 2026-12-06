@@ -8,9 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
-/**
- * Active access sessions in Redis. A valid JWT is not enough – the jti must exist here with TTL.
- */
+
 @Service
 @RequiredArgsConstructor
 public class AccessSessionService {
@@ -37,7 +35,7 @@ public class AccessSessionService {
 
         String userKey = userKey(userId);
         redis.opsForSet().add(userKey, jti);
-        // Keep the index at least as long as a fresh access token; stale jtis are harmless on revoke.
+
         redis.expire(userKey, ttl);
     }
 

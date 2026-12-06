@@ -10,11 +10,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/**
- * Shared Postgres + Redis for identity integration tests.
- * Containers are started once per JVM (not per test class) so the Spring context
- * cache does not outlive Testcontainers {@code @Container} lifecycle.
- */
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

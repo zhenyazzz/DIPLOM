@@ -17,11 +17,11 @@ export type PortfolioProject = {
   owner: string;
   budget: number;
   npv: number;
-  /** SAW totalScore (min-max + weights SAW_BASE) */
+
   score: number;
   dependsOn: string[];
   status: ProjectStatus;
-  /** Raw criteria for SAW: strategy/readiness MAX, risk MIN; NPV is separate */
+
   criteria: { strategy: number; risk: number; readiness: number };
 };
 
@@ -188,7 +188,7 @@ export function formatScore(n: number) {
   return n.toFixed(3);
 }
 
-/** Deterministic greedy 0-1 knapsack by score/budget density + dependency repair */
+
 export function runLocalOptimization(projects: PortfolioProject[], cap = BUDGET_CAP) {
   const byId = new Map(projects.map((p) => [p.id, p]));
   const ranked = [...projects].sort((a, b) => b.score / b.budget - a.score / a.budget);
@@ -203,7 +203,7 @@ export function runLocalOptimization(projects: PortfolioProject[], cap = BUDGET_
     used += p.budget;
   }
 
-  // Force-include dependency parents if child selected but parent missing (repair pass)
+
   let changed = true;
   while (changed) {
     changed = false;
@@ -278,7 +278,7 @@ export function positionForStage(
     case "normalize":
       return [bx * 0.55, 0, bz * 0.55];
     case "knapsack": {
-      // Split into candidate lanes while evaluating
+
       const lane = node.selected ? -2.2 : 2.8;
       return [bx * 0.7 + lane, 0, bz * 0.7 + (index % 5) * 0.15];
     }
@@ -298,7 +298,7 @@ export function positionForStage(
   }
 }
 
-// Compatibility aliases for older pages
+
 export type Project = PortfolioProject;
 export const projects = portfolioProjects;
 export const statusLabel: Record<ProjectStatus, string> = {

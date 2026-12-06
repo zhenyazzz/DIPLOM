@@ -4,9 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/**
- * Self-registration payload (creates an Initiator).
- */
+
 public record RegisterRequest(
         @Email
         @NotBlank

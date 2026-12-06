@@ -14,10 +14,7 @@ public interface ScoringModelRepository extends JpaRepository<ScoringModelEntity
 
     List<ScoringModelEntity> findAllByOrderByCodeAscVersionNoAsc();
 
-    /**
-     * Serializes score calculation for one model so the clear-then-save {@code is_current} flip
-     * commits as a single current row.
-     */
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from ScoringModelEntity m where m.id = :id")
     Optional<ScoringModelEntity> findLockedById(@Param("id") UUID id);

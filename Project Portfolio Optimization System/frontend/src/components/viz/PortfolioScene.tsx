@@ -34,7 +34,7 @@ import {
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import { cn } from "../../lib/cn";
 
-/* Status hues — Anthropic clay / olive / amber */
+
 const COL_IN = "#d97757";
 const COL_OUT = "#a73d39";
 const COL_WARN = "#b58a3c";
@@ -43,7 +43,7 @@ const COL_LINK = "#87867f";
 const COL_IN_C = new THREE.Color(COL_IN);
 const COL_BLACK = new THREE.Color("#000000");
 
-/** Shared unit box — towers scale it instead of allocating unique geometries. */
+
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 const RAIL_BOX = new THREE.BoxGeometry(1, 1, 1);
 const PEDESTAL_BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -105,7 +105,7 @@ type Props = {
   onSelect: (id: string | null) => void;
   focusToken?: number;
   className?: string;
-  /** Decorative / login background — lighter GPU budget. */
+
   lite?: boolean;
 };
 
@@ -224,10 +224,7 @@ function Dust({ count, theme, reduce }: { count: number; theme: Theme; reduce: b
   );
 }
 
-/**
- * Dependency energy link — dashed Line with animated dashOffset.
- * Communicates graph flow during the dependencies stage / when highlighted.
- */
+
 function FlowLink({
   a,
   b,

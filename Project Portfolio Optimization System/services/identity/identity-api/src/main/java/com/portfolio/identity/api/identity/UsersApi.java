@@ -7,9 +7,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-/**
- * Current-user profile contract ({@code /api/v1/users/me}).
- */
+
 @RequestMapping("/api/v1/users")
 public interface UsersApi {
 

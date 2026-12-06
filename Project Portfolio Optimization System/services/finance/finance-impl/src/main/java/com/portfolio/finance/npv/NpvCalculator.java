@@ -5,10 +5,7 @@ import java.math.RoundingMode;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/**
- * NPV = Σ CF_t / (1 + r)^t, t from 0. Explicit rate, {@link BigDecimal} only.
- * Excel NPV is not used: it discounts the first array value as t = 1.
- */
+
 @Component
 public class NpvCalculator {
 

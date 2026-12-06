@@ -11,9 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-/**
- * Redis session lifecycle against the shared Testcontainers Redis from {@link PostgresIntegrationTest}.
- */
+
 class AccessSessionServiceTest extends PostgresIntegrationTest {
 
     @Autowired

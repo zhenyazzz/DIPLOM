@@ -14,7 +14,7 @@ const ARROW_PATH =
   "M5.08814 5.36283L10.4791 20.7254C10.781 21.5857 11.9824 21.6263 12.3417 20.7884L15.0192 14.5442C15.1203 14.3083 15.3083 14.1203 15.5442 14.0192L21.7884 11.3417C22.6263 10.9824 22.5857 9.78096 21.7254 9.47907L6.36285 4.08812C5.57154 3.81044 4.81046 4.57152 5.08814 5.36283Z";
 
 function ringForTheme(theme: "light" | "dark"): Record<CursorMode, { size: number; border: string; bg: string }> {
-  /* Anthropic ink: gray-950 / gray-050 — warm, not cool slate */
+
   const ink = theme === "light" ? "20 20 19" : "250 249 245";
   return {
     default: { size: 10, border: `rgb(${ink} / 0.35)`, bg: "transparent" },
