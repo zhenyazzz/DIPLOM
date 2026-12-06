@@ -55,7 +55,7 @@ class ProjectQueryServiceTest {
     void getReturnsCardWithDepartmentAndGoals() {
         when(projects.findWithDepartmentById(PROJECT_ID)).thenReturn(Optional.of(project()));
         when(goals.findByProjectIds(List.of(PROJECT_ID))).thenReturn(List.of(link()));
-        when(strategicGoals.findAllById(Set.of(GOAL_ID))).thenReturn(List.of(goal()));
+        when(strategicGoals.findById(GOAL_ID)).thenReturn(Optional.of(goal()));
 
         ProjectCardResponse card = service.get(PROJECT_ID);
 
@@ -90,7 +90,6 @@ class ProjectQueryServiceTest {
     void listExcludesArchivedByDefault() {
         when(projects.findAllWithDepartment()).thenReturn(List.of(project(), archived()));
         when(goals.findByProjectIds(any())).thenReturn(List.of());
-        when(strategicGoals.findAllById(any())).thenReturn(List.of());
 
         List<ProjectCardResponse> cards = service.list(new ProjectListQuery(
                 null, null, null, null, null, null, true, "CODE", "ASC"));

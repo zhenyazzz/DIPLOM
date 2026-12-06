@@ -69,10 +69,11 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
         if (goalIds.size() != request.goals().size()) {
             throw badRequest("DUPLICATE_GOAL", "Strategic goals must be unique for a project");
         }
-        List<StrategicGoalEntity> foundGoals = strategicGoals.findAllById(goalIds);
-        if (foundGoals.size() != goalIds.size()) {
-            throw badRequest("UNKNOWN_STRATEGIC_GOAL", "Strategic goal not found");
-        }
+        List<StrategicGoalEntity> foundGoals = goalIds.stream()
+                .map(goalId -> strategicGoals
+                        .findById(goalId)
+                        .orElseThrow(() -> badRequest("UNKNOWN_STRATEGIC_GOAL", "Strategic goal not found")))
+                .toList();
 
         ProjectEntity project = new ProjectEntity();
         project.setCode(request.code().trim());

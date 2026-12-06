@@ -24,6 +24,7 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -117,10 +118,8 @@ public class ProjectQueryServiceImpl implements ProjectQueryService {
         String normalized = goalCode.trim();
         List<UUID> ids = found.stream().map(ProjectEntity::getId).toList();
         List<ProjectGoalEntity> links = goals.findByProjectIds(ids);
-        Map<UUID, StrategicGoalEntity> goalsById = strategicGoals
-                .findAllById(links.stream().map(link -> link.getId().getStrategicGoalId()).collect(Collectors.toSet()))
-                .stream()
-                .collect(Collectors.toMap(StrategicGoalEntity::getId, Function.identity()));
+        Map<UUID, StrategicGoalEntity> goalsById = loadGoalsById(
+                links.stream().map(link -> link.getId().getStrategicGoalId()).collect(Collectors.toSet()));
         Set<UUID> matching = links.stream()
                 .filter(link -> {
                     StrategicGoalEntity goal = goalsById.get(link.getId().getStrategicGoalId());
@@ -187,15 +186,20 @@ public class ProjectQueryServiceImpl implements ProjectQueryService {
         }
         List<UUID> ids = found.stream().map(ProjectEntity::getId).toList();
         List<ProjectGoalEntity> links = goals.findByProjectIds(ids);
-        Map<UUID, StrategicGoalEntity> goalsById = strategicGoals
-                .findAllById(links.stream().map(link -> link.getId().getStrategicGoalId()).collect(Collectors.toSet()))
-                .stream()
-                .collect(Collectors.toMap(StrategicGoalEntity::getId, Function.identity()));
+        Map<UUID, StrategicGoalEntity> goalsById = loadGoalsById(
+                links.stream().map(link -> link.getId().getStrategicGoalId()).collect(Collectors.toSet()));
         Map<UUID, List<ProjectGoalEntity>> linksByProject =
                 links.stream().collect(Collectors.groupingBy(link -> link.getId().getProjectId()));
         return found.stream()
                 .map(project -> toCard(project, linksByProject.getOrDefault(project.getId(), List.of()), goalsById))
                 .toList();
+    }
+
+    private Map<UUID, StrategicGoalEntity> loadGoalsById(Set<UUID> goalIds) {
+        return goalIds.stream()
+                .map(strategicGoals::findById)
+                .flatMap(Optional::stream)
+                .collect(Collectors.toMap(StrategicGoalEntity::getId, Function.identity()));
     }
 
     private static ProjectCardResponse toCard(
