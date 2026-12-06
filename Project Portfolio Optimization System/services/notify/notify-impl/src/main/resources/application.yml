@@ -30,8 +30,11 @@ spring:
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    template:
+      observation-enabled: true
     listener:
       missing-topics-fatal: false
+      observation-enabled: true
   mail:
     host: ${NOTIFY_MAIL_HOST:smtp.gmail.com}
     port: ${NOTIFY_MAIL_PORT:587}

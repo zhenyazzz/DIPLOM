@@ -1,5 +1,28 @@
 name: portfolio-optimizer
 
+x-app-resources: &app-resources
+  deploy:
+    resources:
+      limits:
+        cpus: "0.50"
+        memory: 384M
+      reservations:
+        cpus: "0.10"
+        memory: 192M
+
+x-obs-resources: &obs-resources
+  deploy:
+    resources:
+      limits:
+        cpus: "0.40"
+        memory: 320M
+      reservations:
+        cpus: "0.05"
+        memory: 96M
+
+x-java-opts: &java-opts
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65.0 -XX:InitialRAMPercentage=15.0 -XX:+UseG1GC -XX:MaxGCPauseMillis=50
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -17,10 +40,19 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 384M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
 
   redis:
     image: redis:7-alpine
     container_name: portfolio-redis
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
       - "16379:6379"
     healthcheck:
@@ -28,6 +60,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 96M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
 
   kafka:
     image: apache/kafka:3.9.1
@@ -48,6 +88,15 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_HEAP_OPTS: -Xmx384m -Xms128m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 768M
+        reservations:
+          cpus: "0.20"
+          memory: 384M
 
   minio:
     image: cgr.dev/chainguard/minio:latest-dev@sha256:5735e8125c4af7dd310dc5780508bfb850f0b68783a1a56089b5c64316a8f603
@@ -66,8 +115,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "0.40"
+          memory: 256M
+        reservations:
+          cpus: "0.05"
+          memory: 64M
 
   identity:
+    <<: *app-resources
     profiles: [apps]
     build: ../services/identity
     image: portfolio-optimizer-identity:latest
@@ -81,6 +139,7 @@ services:
       redis:
         condition: service_healthy
     environment:
+      <<: *java-opts
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
       SPRING_DATASOURCE_USERNAME: portfolio
       SPRING_DATASOURCE_PASSWORD: portfolio
@@ -91,6 +150,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   domain:
+    <<: *app-resources
     profiles: [apps]
     build: ../services/domain
     image: portfolio-optimizer-domain:latest
@@ -104,6 +164,7 @@ services:
       kafka:
         condition: service_started
     environment:
+      <<: *java-opts
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
       SPRING_DATASOURCE_USERNAME: portfolio
       SPRING_DATASOURCE_PASSWORD: portfolio
@@ -120,6 +181,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   calc:
+    <<: *app-resources
     profiles: [apps]
     build: ../services/calc
     image: portfolio-optimizer-calc:latest
@@ -128,11 +190,13 @@ services:
       - "18081:8081"
       - "19081:9081"
     environment:
+      <<: *java-opts
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
       CALC_GRPC_PORT: 9081
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   finance:
+    <<: *app-resources
     profiles: [apps]
     build: ../services/finance
     image: portfolio-optimizer-finance:latest
@@ -148,6 +212,7 @@ services:
       kafka:
         condition: service_started
     environment:
+      <<: *java-opts
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
       SPRING_DATASOURCE_USERNAME: portfolio
       SPRING_DATASOURCE_PASSWORD: portfolio
@@ -160,6 +225,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   notify:
+    <<: *app-resources
     profiles: [apps]
     build: ../services/notify
     image: portfolio-optimizer-notify:latest
@@ -174,6 +240,7 @@ services:
       identity:
         condition: service_started
     environment:
+      <<: *java-opts
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
       SPRING_DATASOURCE_USERNAME: portfolio
       SPRING_DATASOURCE_PASSWORD: portfolio
@@ -191,6 +258,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   fts:
+    <<: *app-resources
     profiles: [apps]
     build: ../services/fts
     image: portfolio-optimizer-fts:latest
@@ -204,6 +272,7 @@ services:
       minio:
         condition: service_healthy
     environment:
+      <<: *java-opts
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_core
       SPRING_DATASOURCE_USERNAME: portfolio
       SPRING_DATASOURCE_PASSWORD: portfolio
@@ -216,6 +285,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
 
   gateway:
+    <<: *app-resources
     profiles: [apps]
     build: ../services/gateway
     image: portfolio-optimizer-gateway:latest
@@ -230,6 +300,7 @@ services:
       notify:
         condition: service_started
     environment:
+      <<: *java-opts
       CORE_JWT_SECRET: ${CORE_JWT_SECRET:?set CORE_JWT_SECRET (>= 32 bytes)}
       IDENTITY_URL: http://identity:8080
       DOMAIN_URL: http://domain:8084
@@ -245,14 +316,25 @@ services:
     container_name: portfolio-frontend
     ports:
       - "5173:80"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.20"
+          memory: 64M
+        reservations:
+          cpus: "0.05"
+          memory: 16M
 
   prometheus:
+    <<: *obs-resources
     profiles: [observability]
     image: prom/prometheus:v3.16.0
     container_name: portfolio-prometheus
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=3d
+      - --storage.tsdb.retention.size=512MB
       - --web.enable-lifecycle
     ports:
       - "19090:9090"
@@ -261,6 +343,7 @@ services:
       - portfolio_prometheus_data:/prometheus
 
   loki:
+    <<: *obs-resources
     profiles: [observability]
     image: grafana/loki:3.7.11
     container_name: portfolio-loki
@@ -273,6 +356,7 @@ services:
       - portfolio_loki_data:/loki
 
   tempo:
+    <<: *obs-resources
     profiles: [observability]
     image: grafana/tempo:2.8.2
     container_name: portfolio-tempo
@@ -297,6 +381,14 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       - loki
+    deploy:
+      resources:
+        limits:
+          cpus: "0.20"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
 
   grafana:
     profiles: [observability]
@@ -318,6 +410,14 @@ services:
     volumes:
       - portfolio_grafana_data:/var/lib/grafana
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "0.40"
+          memory: 256M
+        reservations:
+          cpus: "0.05"
+          memory: 64M
 
 volumes:
   portfolio_pg_data:

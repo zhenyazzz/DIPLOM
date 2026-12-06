@@ -33,8 +33,11 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+    template:
+      observation-enabled: true
     listener:
       missing-topics-fatal: false
+      observation-enabled: true
 
 management:
   endpoints:

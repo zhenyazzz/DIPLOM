@@ -9,9 +9,9 @@
 
 ## Observability (ЛР7)
 
-- HTTP: `X-Trace-Id` / `X-Correlation-Id` → MDC `traceId` (`CorrelationIdFilter`).
-- gRPC: metadata `x-trace-id`, логи method/status/duration (`GrpcTrace`).
-- Kafka: header `traceId`, логи publish/consume (`KafkaTrace`).
+- HTTP: Micrometer Tracing (W3C `traceparent`) → MDC `traceId`/`spanId` автоматически.
+- gRPC: `opentelemetry-grpc-1.6` `GrpcTelemetry` на client/server (`GrpcChannels` / `GrpcServerLifecycle`).
+- Kafka: `spring.kafka.template.observation-enabled` + `spring.kafka.listener.observation-enabled` (W3C `traceparent`).
 - PGLT профиль `observability`: Prometheus `19090`, Grafana `13000` (admin/admin), Loki `13100`, Tempo `13200` / OTLP `14317`–`14318`, Promtail → Loki. Grafana datasources provisioning в `infra/observability/grafana/`.
 
 ## Java: запрет `var`
