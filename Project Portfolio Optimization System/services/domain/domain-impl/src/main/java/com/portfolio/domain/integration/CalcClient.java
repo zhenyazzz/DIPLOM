@@ -5,6 +5,7 @@ import com.portfolio.contracts.calc.OptimizeBinaryRequest;
 import com.portfolio.contracts.calc.OptimizeBinaryResponse;
 import com.portfolio.contracts.calc.SawRequest;
 import com.portfolio.contracts.calc.SawResponse;
+import com.portfolio.contracts.support.GrpcRetry;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,10 +17,10 @@ public class CalcClient {
     private final CalcServiceGrpc.CalcServiceBlockingStub calc;
 
     public SawResponse score(SawRequest request) {
-        return calc.withDeadlineAfter(10, TimeUnit.SECONDS).scoreSaw(request);
+        return GrpcRetry.call(() -> calc.withDeadlineAfter(10, TimeUnit.SECONDS).scoreSaw(request));
     }
 
     public OptimizeBinaryResponse optimize(OptimizeBinaryRequest request) {
-        return calc.withDeadlineAfter(10, TimeUnit.SECONDS).optimizeBinary(request);
+        return GrpcRetry.call(() -> calc.withDeadlineAfter(10, TimeUnit.SECONDS).optimizeBinary(request));
     }
 }

@@ -6,6 +6,7 @@ import com.portfolio.contracts.fts.FileId;
 import com.portfolio.contracts.fts.FileMetadata;
 import com.portfolio.contracts.fts.FileTransferServiceGrpc;
 import com.portfolio.contracts.fts.UploadFileRequest;
+import com.portfolio.contracts.support.GrpcRetry;
 import com.portfolio.finance.error.FinanceException;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
@@ -22,13 +23,13 @@ public class FtsFileClient {
     public FileMetadata upload(
             String bucket, String originalName, String contentType, byte[] content, String ownerId) {
         try {
-            return stub().upload(UploadFileRequest.newBuilder()
+            return GrpcRetry.call(() -> stub().upload(UploadFileRequest.newBuilder()
                     .setBucket(bucket)
                     .setOriginalName(originalName)
                     .setContentType(contentType)
                     .setContent(ByteString.copyFrom(content))
                     .setOwnerId(ownerId)
-                    .build());
+                    .build()));
         } catch (StatusRuntimeException ex) {
             throw map(ex);
         }
@@ -36,7 +37,7 @@ public class FtsFileClient {
 
     public FileContent download(String fileId) {
         try {
-            return stub().download(FileId.newBuilder().setId(fileId).build());
+            return GrpcRetry.call(() -> stub().download(FileId.newBuilder().setId(fileId).build()));
         } catch (StatusRuntimeException ex) {
             throw map(ex);
         }

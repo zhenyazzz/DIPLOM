@@ -21,6 +21,7 @@ import com.portfolio.gateway.catalog.model.ProjectSnapshot;
 import com.portfolio.gateway.catalog.model.ProjectStatus;
 import com.portfolio.gateway.catalog.model.StatusCount;
 import com.portfolio.gateway.catalog.model.StrategicGoalCard;
+import com.portfolio.contracts.support.GrpcRetry;
 import com.portfolio.gateway.catalog.port.DomainProjectCatalog;
 import io.grpc.StatusRuntimeException;
 import java.util.List;
@@ -41,7 +42,7 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
     @Override
     public Optional<ProjectSnapshot> findById(UUID id) {
         try {
-            return Optional.of(snapshot(stub().getProject(id(id))));
+            return GrpcRetry.call(() -> Optional.of(snapshot(stub().getProject(id(id)))));
         } catch (StatusRuntimeException ex) {
             if (ex.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
                 return Optional.empty();
@@ -135,7 +136,7 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
 
     private <T> T invoke(java.util.function.Supplier<T> call) {
         try {
-            return call.get();
+            return GrpcRetry.call(call);
         } catch (StatusRuntimeException ex) {
             throw failure(ex);
         }

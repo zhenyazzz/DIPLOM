@@ -3,6 +3,7 @@ package com.portfolio.gateway.grpc;
 import com.portfolio.contracts.identity.IdentityServiceGrpc;
 import com.portfolio.contracts.identity.Participant;
 import com.portfolio.contracts.identity.ParticipantId;
+import com.portfolio.contracts.support.GrpcRetry;
 import com.portfolio.gateway.catalog.exception.CatalogValidationException;
 import com.portfolio.gateway.catalog.model.ParticipantCard;
 import com.portfolio.gateway.catalog.port.ParticipantDirectory;
@@ -25,9 +26,9 @@ public class GrpcParticipantDirectory implements ParticipantDirectory {
     @Override
     public Optional<ParticipantCard> findById(UUID id) {
         try {
-            Participant participant = identity
+            Participant participant = GrpcRetry.call(() -> identity
                     .withDeadlineAfter(3, TimeUnit.SECONDS)
-                    .getParticipant(ParticipantId.newBuilder().setId(id.toString()).build());
+                    .getParticipant(ParticipantId.newBuilder().setId(id.toString()).build()));
             return Optional.of(new ParticipantCard(UUID.fromString(participant.getId()), participant.getDisplayName()));
         } catch (StatusRuntimeException ex) {
             if (ex.getStatus().getCode() == Status.Code.NOT_FOUND) {

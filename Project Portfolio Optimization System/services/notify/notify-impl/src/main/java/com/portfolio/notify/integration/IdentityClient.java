@@ -3,6 +3,7 @@ package com.portfolio.notify.integration;
 import com.portfolio.contracts.identity.IdentityServiceGrpc;
 import com.portfolio.contracts.identity.Participant;
 import com.portfolio.contracts.identity.ParticipantId;
+import com.portfolio.contracts.support.GrpcRetry;
 import io.grpc.StatusRuntimeException;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,9 +24,9 @@ public class IdentityClient {
             return Optional.empty();
         }
         try {
-            Participant participant = identity
+            Participant participant = GrpcRetry.call(() -> identity
                     .withDeadlineAfter(3, TimeUnit.SECONDS)
-                    .getParticipant(ParticipantId.newBuilder().setId(userId.toString()).build());
+                    .getParticipant(ParticipantId.newBuilder().setId(userId.toString()).build()));
             String email = participant.getEmail();
             if (email == null || email.isBlank()) {
                 return Optional.empty();
