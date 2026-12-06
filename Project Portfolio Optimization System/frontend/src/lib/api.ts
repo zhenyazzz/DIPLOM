@@ -40,14 +40,55 @@ async function readError(response: Response): Promise<ApiError> {
   }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
+type ApiOptions = RequestInit & { skipRefresh?: boolean };
+
+const NO_REFRESH = ["/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh", "/api/v1/auth/logout"];
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+/** Exchange the HttpOnly refresh cookie for a new access token. */
+export async function refreshAccessToken(): Promise<string | null> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      try {
+        const response = await fetch("/api/v1/auth/refresh", {
+          method: "POST",
+          credentials: "include",
+        });
+        if (!response.ok) return null;
+        const data = (await response.json()) as { accessToken?: string };
+        if (!data.accessToken) return null;
+        setToken(data.accessToken);
+        return data.accessToken;
+      } catch {
+        return null;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+  }
+  return refreshInFlight;
+}
+
+function dropSession() {
+  setToken(null);
+  window.dispatchEvent(new Event("portfolio-auth-lost"));
+}
+
+export async function api<T>(path: string, init: ApiOptions = {}): Promise<T> {
+  const { skipRefresh = false, ...rest } = init;
+  const headers = new Headers(rest.headers);
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+  if (rest.body && !(rest.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const response = await fetch(path, { ...init, headers, credentials: "include" });
+  const response = await fetch(path, { ...rest, headers, credentials: "include" });
+  if (response.status === 401 && !skipRefresh && !NO_REFRESH.some((prefix) => path.startsWith(prefix))) {
+    const renewed = await refreshAccessToken();
+    if (renewed) return api<T>(path, { ...init, skipRefresh: true });
+    dropSession();
+  }
   if (!response.ok) throw await readError(response);
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
@@ -56,6 +97,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function graphql<T>(
   query: string,
   variables?: Record<string, unknown>,
+  attempt = 0,
 ): Promise<T> {
   const token = getToken();
   const response = await fetch("/graphql", {
@@ -67,6 +109,11 @@ export async function graphql<T>(
     },
     body: JSON.stringify({ query, variables }),
   });
+  if (response.status === 401 && attempt === 0) {
+    const renewed = await refreshAccessToken();
+    if (renewed) return graphql<T>(query, variables, 1);
+    dropSession();
+  }
   const body = await response.json();
   if (!response.ok || body.errors?.length) {
     const first = body.errors?.[0];

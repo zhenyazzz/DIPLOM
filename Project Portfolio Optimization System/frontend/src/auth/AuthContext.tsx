@@ -7,12 +7,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api, getToken, setToken, type User } from "../lib/api";
+import { flushSync } from "react-dom";
+import { api, getToken, refreshAccessToken, setToken, type User } from "../lib/api";
 
 type AuthState = {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  register: (email: string, displayName: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshMe: () => Promise<void>;
 };
@@ -33,13 +35,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const onLost = () => setUser(null);
+    window.addEventListener("portfolio-auth-lost", onLost);
+    return () => window.removeEventListener("portfolio-auth-lost", onLost);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        if (!getToken()) await refreshAccessToken();
         if (getToken()) await refreshMe();
       } catch {
+        const renewed = await refreshAccessToken();
+        if (cancelled) return;
+        if (renewed) {
+          try {
+            await refreshMe();
+            return;
+          } catch {
+            /* session is unusable */
+          }
+        }
         setToken(null);
-        if (!cancelled) setUser(null);
+        setUser(null);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -58,6 +77,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await refreshMe();
   }, [refreshMe]);
 
+  const register = useCallback(async (email: string, displayName: string, password: string) => {
+    await api<User>("/api/v1/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, displayName, password }),
+    });
+    await login(email, password);
+  }, [login]);
+
   const logout = useCallback(async () => {
     try {
       await api<void>("/api/v1/auth/logout", { method: "POST" });
@@ -65,12 +92,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     }
     setToken(null);
-    setUser(null);
+    flushSync(() => setUser(null));
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, logout, refreshMe }),
-    [user, loading, login, logout, refreshMe],
+    () => ({ user, loading, login, register, logout, refreshMe }),
+    [user, loading, login, register, logout, refreshMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

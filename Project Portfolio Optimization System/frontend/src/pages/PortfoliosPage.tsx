@@ -12,9 +12,9 @@ import {
   type PortfolioItem,
   type PortfolioSummary,
 } from "../data/portfoliosStore";
-import { portfolioProjects } from "../data/portfolio";
 import { formatMoney, formatScore } from "../data/portfolio";
 import { graphql } from "../lib/api";
+import { PROJECT_STATUS_LABEL } from "../lib/status";
 import { fadeUp, staggerContainer } from "../lib/motion";
 import { cn } from "../lib/cn";
 
@@ -23,6 +23,7 @@ type Candidate = {
   code: string;
   title: string;
   department: string;
+  status: string;
   budget: number;
   score?: number;
 };
@@ -35,6 +36,19 @@ const CANDIDATES_QUERY = `
     }
   }
 `;
+
+function mergeCandidates(...groups: Candidate[][]): Candidate[] {
+  const seen = new Set<string>();
+  const merged: Candidate[] = [];
+  for (const group of groups) {
+    for (const candidate of group) {
+      if (seen.has(candidate.projectId)) continue;
+      seen.add(candidate.projectId);
+      merged.push(candidate);
+    }
+  }
+  return merged.sort((a, b) => a.code.localeCompare(b.code, "ru"));
+}
 
 function statusLabel(status: PortfolioSummary["status"]) {
   return status === "APPROVED" ? "Утверждён" : "Черновик";
@@ -77,37 +91,24 @@ export function PortfoliosPage() {
             id: string;
             code: string;
             title: string;
+            status: string;
             requestedBudget: string;
             department: { code: string; name: string };
           }[];
         }>(CANDIDATES_QUERY);
         if (cancelled) return;
-        if (data.projects.length) {
-          setCandidates(
-            data.projects.map((p) => ({
-              projectId: p.id,
-              code: p.code,
-              title: p.title,
-              department: p.department.name,
-              budget: Number(p.requestedBudget) || 0,
-            })),
-          );
-          return;
-        }
+        const approved = data.projects.map((p) => ({
+          projectId: p.id,
+          code: p.code,
+          title: p.title,
+          status: p.status,
+          department: p.department.name,
+          budget: Number(p.requestedBudget) || 0,
+        }));
+        setCandidates(mergeCandidates(approved));
+        return;
       } catch {
-
-      }
-      if (!cancelled) {
-        setCandidates(
-          portfolioProjects.map((p) => ({
-            projectId: p.id,
-            code: p.id,
-            title: p.name,
-            department: p.department,
-            budget: p.budget,
-            score: p.score,
-          })),
-        );
+        if (!cancelled) setError("Не удалось загрузить утверждённые инициативы");
       }
     })();
     return () => {
@@ -120,9 +121,23 @@ export function PortfoliosPage() {
     [portfolios, selectedId],
   );
 
+  const visibleCandidates = useMemo(() => {
+    if (!editing || !selected) return candidates;
+    const already = selected.items.map((item) => ({
+      projectId: item.projectId,
+      code: item.code,
+      title: item.title,
+      department: item.department,
+      status: "APPROVED_FOR_PORTFOLIO",
+      budget: item.budget,
+      score: item.score,
+    }));
+    return mergeCandidates(candidates, already);
+  }, [candidates, editing, selected]);
+
   const draftItems = useMemo(() => {
-    return candidates.filter((c) => picked[c.projectId]);
-  }, [candidates, picked]);
+    return visibleCandidates.filter((c) => picked[c.projectId]);
+  }, [visibleCandidates, picked]);
 
   const draftBudget = draftItems.reduce((s, i) => s + i.budget, 0);
   const draftCap = Number(budgetCap) || 0;
@@ -350,7 +365,7 @@ export function PortfoliosPage() {
                 <div>
                   <p className="meta mb-2">Кандидаты</p>
                   <ul className="max-h-[52svh] space-y-1 overflow-y-auto">
-                    {candidates.map((c) => {
+                    {visibleCandidates.map((c) => {
                       const on = !!picked[c.projectId];
                       return (
                         <li key={c.projectId}>
@@ -368,13 +383,14 @@ export function PortfoliosPage() {
                               <p className="truncate text-[13px] text-paper">{c.title}</p>
                               <p className="mt-0.5 font-mono text-[10px] text-mute">
                                 {c.code} · {c.department}
+                                {c.status ? ` · ${PROJECT_STATUS_LABEL[c.status] ?? c.status}` : ""}
                               </p>
                             </div>
                             <div className="shrink-0 text-right">
                               <p className="num text-[12px] text-paper">{formatMoney(c.budget)}</p>
                               {c.score != null && (
                                 <p className="font-mono text-[10px] text-mute">
-                                  SAW {formatScore(c.score)}
+                                  Балл {formatScore(c.score)}
                                 </p>
                               )}
                             </div>
@@ -436,7 +452,7 @@ export function PortfoliosPage() {
                   },
                   { label: "Проектов", value: String(selected.projectCount) },
                   {
-                    label: "Σ SAW",
+                    label: "Сумма баллов",
                     value: selected.scoreSum > 0 ? formatScore(selected.scoreSum) : "—",
                   },
                 ].map((m) => (
@@ -462,7 +478,7 @@ export function PortfoliosPage() {
                       <p className="num text-[13px] text-paper">{formatMoney(item.budget)}</p>
                       {item.score != null && (
                         <p className="font-mono text-[10px] text-mute">
-                          SAW {formatScore(item.score)}
+                          Балл {formatScore(item.score)}
                         </p>
                       )}
                     </div>

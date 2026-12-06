@@ -5,6 +5,7 @@ import { springSoft } from "../../lib/motion";
 
 export type RankedScore = {
   projectId: string;
+  code?: string;
   name: string;
   department: string;
   totalScore: number;

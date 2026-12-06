@@ -8,8 +8,14 @@ import { CustomCursor } from "./components/cursor/CustomCursor";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { useAuth } from "./auth/AuthContext";
 
+const LandingPage = lazy(() =>
+  import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })),
+);
 const LoginPage = lazy(() =>
   import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import("./pages/RegisterPage").then((m) => ({ default: m.RegisterPage })),
 );
 const ProjectsPage = lazy(() =>
   import("./pages/ProjectsPage").then((m) => ({ default: m.ProjectsPage })),
@@ -59,7 +65,9 @@ export default function App() {
             <CustomCursor />
             <Suspense fallback={<Boot />}>
               <Routes>
-                <Route path="/" element={<LoginPage />} />
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
                 <Route element={<RequireAuth />}>
                   <Route element={<AppShell />}>
                     <Route path="/projects" element={<ProjectsPage />} />

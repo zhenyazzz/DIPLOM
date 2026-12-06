@@ -43,7 +43,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             {active && (
               <motion.span
                 layoutId="theme-toggle-pill"
-                className="absolute inset-0 rounded-[6px] bg-panel shadow-card"
+                className="pointer-events-none absolute inset-0 rounded-[6px] bg-panel shadow-card"
                 transition={springSoft}
               />
             )}

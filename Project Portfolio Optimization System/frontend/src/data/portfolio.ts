@@ -1,5 +1,3 @@
-import { scoreProjectsSaw } from "../lib/saw";
-
 export type ProjectStatus = "DRAFT" | "SUBMITTED" | "SCORED" | "SELECTED" | "REJECTED";
 
 export type SimStage =
@@ -54,11 +52,11 @@ export const STAGE_META: Record<
 > = {
   normalize: {
     label: "Нормализация",
-    detail: "SAW-оценки фиксируются, объекты входят в пространство ценности",
+    detail: "Оценки приводятся к одной шкале",
   },
   knapsack: {
-    label: "Knapsack 0-1",
-    detail: "Перебор кандидатов при ограничении бюджета",
+    label: "Отбор по бюджету",
+    detail: "В набор попадают инициативы, которые укладываются в лимит",
   },
   dependencies: {
     label: "Зависимости",
@@ -69,59 +67,6 @@ export const STAGE_META: Record<
     detail: "Сходимость отобранных проектов в оптимальную композицию",
   },
 };
-
-const DEPTS = [
-  "Производство",
-  "Логистика",
-  "ИТ",
-  "R&D",
-  "Энергетика",
-  "Качество",
-  "HR",
-  "Закупки",
-] as const;
-
-const OWNERS = [
-  "Иванова А.",
-  "Петров К.",
-  "Сидорова М.",
-  "Орлов Д.",
-  "Ким Е.",
-  "Белова Н.",
-  "Гришин В.",
-  "Новак Л.",
-];
-
-const NAMES = [
-  "Модернизация линии упаковки",
-  "Цифровой склад WMS",
-  "ERP-модуль закупок",
-  "SCADA линия B",
-  "Лаборатория качества",
-  "Энергоаудит корпусов 3–5",
-  "R&D композитных панелей",
-  "Обучение операторов ЧПУ",
-  "Робот-паллетайзер",
-  "Предиктивное ТО насосов",
-  "Модернизация компрессоров",
-  "Система прослеживаемости",
-  "Рекуперация тепла цеха 2",
-  "Цифровой двойник линии A",
-  "Автоматизация ОТК",
-  "Модернизация АСУТП",
-  "Складской AGV-парк",
-  "Платформа MES",
-  "Замена КИПиА",
-  "Солнечная станция крыши",
-  "Модуль ТОиР",
-  "Линия фасовки фасовки soft",
-  "Контроль вибрации турбин",
-  "Интеграция EDI поставщиков",
-  "Цех аддитивного производства",
-  "Система энергомониторинга",
-  "Обновление серверного кластера",
-  "Программа lean-трансформации",
-];
 
 function money(n: number) {
   return new Intl.NumberFormat("be-BY", {
@@ -136,49 +81,26 @@ function seeded(i: number) {
   return x - Math.floor(x);
 }
 
-function buildProjects(): PortfolioProject[] {
-  const raw = NAMES.map((name, i) => {
-    const r = seeded(i + 1);
-    const r2 = seeded(i + 40);
-    const r3 = seeded(i + 80);
-    const budget = Math.round((0.6 + r * 5.8) * 1_000_000 / 10_000) * 10_000;
-    const npv = Math.round(budget * (0.08 + r3 * 0.28) / 1000) * 1000;
-    const dept = DEPTS[i % DEPTS.length];
-    const dependsOn: string[] = [];
-    if (i > 0 && r > 0.52) {
-      dependsOn.push(`P-${1042 + Math.floor(r2 * i)}`);
-    }
-    if (i > 4 && r3 > 0.78) {
-      dependsOn.push(`P-${1042 + Math.floor(r * (i - 1))}`);
-    }
-    const uniq = [...new Set(dependsOn)].filter(
-      (d) => d !== `P-${1042 + i}` && Number(d.slice(2)) >= 1042 && Number(d.slice(2)) < 1042 + i,
-    );
-    return {
-      id: `P-${1042 + i}`,
-      name,
-      department: dept,
-      owner: OWNERS[i % OWNERS.length],
+export function backdropNodes(count = 16): SimNode[] {
+  return Array.from({ length: count }, (_, i) => {
+    const spread = seeded(i + 1);
+    const score = Math.round((0.28 + seeded(i + 9) * 0.68) * 1000) / 1000;
+    const budget = Math.round((0.8 + spread * 4.2) * 1_000_000);
+    const project: PortfolioProject = {
+      id: `scene-${i}`,
+      name: "",
+      department: "",
+      owner: "",
       budget,
-      npv,
-      score: 0,
-      dependsOn: uniq.slice(0, 2),
-      status: "SCORED" as const,
-      criteria: {
-        strategy: Math.round((0.3 + r * 0.7) * 100) / 100,
-        risk: Math.round((0.2 + r2 * 0.7) * 100) / 100,
-        readiness: Math.round((0.25 + r3 * 0.7) * 100) / 100,
-      },
+      npv: Math.round(budget * (0.1 + seeded(i + 3) * 0.25)),
+      score,
+      dependsOn: [],
+      status: "SCORED",
+      criteria: { strategy: score, risk: 1 - score, readiness: score },
     };
+    return { ...project, selected: score > 0.62, evaluated: true };
   });
-  const saw = scoreProjectsSaw(raw);
-  return raw.map((project) => ({
-    ...project,
-    score: Math.round((saw.get(project.id) ?? 0) * 1000) / 1000,
-  }));
 }
-
-export const portfolioProjects: PortfolioProject[] = buildProjects();
 
 export function formatMoney(n: number) {
   return money(n);
@@ -188,21 +110,130 @@ export function formatScore(n: number) {
   return n.toFixed(3);
 }
 
+export type CriterionFocus = "balanced" | "economy" | "risk" | "readiness";
+export type OptimizationMethod = "density" | "value" | "coverage" | "exact";
 
-export function runLocalOptimization(projects: PortfolioProject[], cap = BUDGET_CAP) {
+export const CRITERION_OPTIONS: { id: CriterionFocus; label: string; detail: string }[] = [
+  {
+    id: "balanced",
+    label: "Сводный балл",
+    detail: "Стратегия, деньги, риск и готовность складываются в один балл. У каждого критерия одинаковый вес.",
+  },
+  {
+    id: "economy",
+    label: "Денежный эффект",
+    detail: "Сравнивается чистая приведённая стоимость. Чем больше денег принесёт инициатива, тем выше её приоритет.",
+  },
+  {
+    id: "risk",
+    label: "Минимальный риск",
+    detail: "Выше приоритет у инициатив с меньшим риском срыва сроков, бюджета или результата.",
+  },
+  {
+    id: "readiness",
+    label: "Готовность к запуску",
+    detail: "Выше приоритет у инициатив, которые уже можно начинать, а не только планировать.",
+  },
+];
+
+export const METHOD_OPTIONS: { id: OptimizationMethod; label: string; detail: string }[] = [
+  {
+    id: "density",
+    label: "Отдача на рубль",
+    detail: "Сначала берутся инициативы, у которых больше выбранного эффекта на каждый рубль бюджета.",
+  },
+  {
+    id: "value",
+    label: "Наибольший балл",
+    detail: "Сначала берётся инициатива с самым высоким значением критерия, затем следующая, пока хватает лимита.",
+  },
+  {
+    id: "coverage",
+    label: "Максимум проектов",
+    detail: "В лимит помещается как можно больше инициатив. Менее дорогие проходят раньше более дорогих.",
+  },
+  {
+    id: "exact",
+    label: "Лучшее сочетание",
+    detail: "Сравниваются все наборы, которые укладываются в бюджет. Остаётся набор с наибольшей суммой по выбранному критерию.",
+  },
+];
+
+export function projectValue(project: PortfolioProject, focus: CriterionFocus = "balanced") {
+  switch (focus) {
+    case "economy":
+      return project.npv || project.score;
+    case "risk":
+      return project.criteria.risk > 0 ? 1 / project.criteria.risk : project.score;
+    case "readiness":
+      return project.criteria.readiness || project.score;
+    default:
+      return project.score;
+  }
+}
+
+export function runLocalOptimization(
+  projects: PortfolioProject[],
+  cap = BUDGET_CAP,
+  options?: { focus?: CriterionFocus; method?: OptimizationMethod },
+) {
+  const focus = options?.focus ?? "balanced";
+  const method = options?.method ?? "density";
   const byId = new Map(projects.map((p) => [p.id, p]));
-  const ranked = [...projects].sort((a, b) => b.score / b.budget - a.score / a.budget);
+  const value = (project: PortfolioProject) => projectValue(project, focus);
   const chosen = new Set<string>();
   let used = 0;
 
-  for (const p of ranked) {
-    if (used + p.budget > cap) continue;
-    const depsOk = p.dependsOn.every((d) => chosen.has(d) || !byId.has(d));
-    if (!depsOk) continue;
-    chosen.add(p.id);
-    used += p.budget;
+  if (method === "exact" && projects.length <= 16) {
+    let bestValue = -1;
+    let bestUsed = Number.POSITIVE_INFINITY;
+    const total = 1 << projects.length;
+    for (let mask = 0; mask < total; mask += 1) {
+      let spend = 0;
+      let gain = 0;
+      const ids: string[] = [];
+      let fits = true;
+      for (let index = 0; index < projects.length; index += 1) {
+        if ((mask & (1 << index)) === 0) continue;
+        const project = projects[index];
+        spend += project.budget;
+        if (spend > cap) {
+          fits = false;
+          break;
+        }
+        gain += value(project);
+        ids.push(project.id);
+      }
+      if (!fits) continue;
+      const idSet = new Set(ids);
+      const depsOk = ids.every((id) =>
+        byId.get(id)!.dependsOn.every((dep) => idSet.has(dep) || !byId.has(dep)),
+      );
+      if (!depsOk) continue;
+      if (gain > bestValue || (gain === bestValue && spend < bestUsed)) {
+        bestValue = gain;
+        bestUsed = spend;
+        chosen.clear();
+        ids.forEach((id) => chosen.add(id));
+        used = spend;
+      }
+    }
+  } else {
+    const ranked = [...projects].sort((a, b) => {
+      if (method === "coverage") return a.budget - b.budget;
+      if (method === "value") return value(b) - value(a);
+      const densityA = a.budget > 0 ? value(a) / a.budget : 0;
+      const densityB = b.budget > 0 ? value(b) / b.budget : 0;
+      return densityB - densityA;
+    });
+    for (const project of ranked) {
+      if (used + project.budget > cap) continue;
+      const depsOk = project.dependsOn.every((dep) => chosen.has(dep) || !byId.has(dep));
+      if (!depsOk) continue;
+      chosen.add(project.id);
+      used += project.budget;
+    }
   }
-
 
   let changed = true;
   while (changed) {
@@ -278,7 +309,6 @@ export function positionForStage(
     case "normalize":
       return [bx * 0.55, 0, bz * 0.55];
     case "knapsack": {
-
       const lane = node.selected ? -2.2 : 2.8;
       return [bx * 0.7 + lane, 0, bz * 0.7 + (index % 5) * 0.15];
     }
@@ -298,9 +328,7 @@ export function positionForStage(
   }
 }
 
-
 export type Project = PortfolioProject;
-export const projects = portfolioProjects;
 export const statusLabel: Record<ProjectStatus, string> = {
   DRAFT: "Черновик",
   SUBMITTED: "На рассмотрении",

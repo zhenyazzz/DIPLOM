@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Check,
   Focus,
@@ -12,7 +12,16 @@ import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/ui/Button";
 import { PortfolioScene } from "../components/viz/PortfolioScene";
 import { useOptimizationSim } from "../hooks/useOptimizationSim";
-import { STAGE_META, formatMoney, formatScore, type SimStage } from "../data/portfolio";
+import {
+  CRITERION_OPTIONS,
+  METHOD_OPTIONS,
+  STAGE_META,
+  formatMoney,
+  formatScore,
+  type CriterionFocus,
+  type OptimizationMethod,
+  type SimStage,
+} from "../data/portfolio";
 import { upsertPortfolio } from "../data/portfoliosStore";
 import { cn } from "../lib/cn";
 import {
@@ -26,6 +35,14 @@ import {
   staggerFast,
 } from "../lib/motion";
 
+const STATUS_LABEL: Record<string, string> = {
+  STANDBY: "Ожидание",
+  RUNNING: "Расчёт",
+  PAUSED: "Пауза",
+  OPTIMAL: "Набор найден",
+  APPROVED: "Утверждён",
+};
+
 const STAGE_ORDER: Exclude<SimStage, "idle" | "done">[] = [
   "normalize",
   "knapsack",
@@ -35,7 +52,14 @@ const STAGE_ORDER: Exclude<SimStage, "idle" | "done">[] = [
 
 export function ScenarioPage() {
   const { user } = useAuth();
-  const { snap, paused, approved, start, pause, resume, reset, approve } = useOptimizationSim();
+  const [focus, setFocus] = useState<CriterionFocus>("balanced");
+  const [method, setMethod] = useState<OptimizationMethod>("density");
+  const [budgetCap, setBudgetCap] = useState(10_000_000);
+  const { snap, paused, approved, loaded, start, pause, resume, reset, approve } = useOptimizationSim(
+    focus,
+    method,
+    budgetCap,
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusToken, setFocusToken] = useState(0);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -83,7 +107,7 @@ export function ScenarioPage() {
         })),
       });
       setMessage({
-        text: `Портфель утверждён и сохранён в «Портфели»: ${snap.selectedCount} проектов · ${formatMoney(snap.budgetUsed)} · SAW ${formatScore(snap.scoreSum)}`,
+        text: `Портфель утверждён и сохранён в «Портфели»: ${snap.selectedCount} проектов · ${formatMoney(snap.budgetUsed)} · балл ${formatScore(snap.scoreSum)}`,
         ok: true,
       });
     }
@@ -94,8 +118,26 @@ export function ScenarioPage() {
     reset();
   }
 
+  function chooseFocus(next: CriterionFocus) {
+    if (next === focus) return;
+    setFocus(next);
+    setMessage(null);
+    reset();
+  }
+
+  function chooseMethod(next: OptimizationMethod) {
+    if (next === method) return;
+    setMethod(next);
+    setMessage(null);
+    reset();
+  }
+
   function onStart() {
     if (approved) return;
+    if (loaded && snap.nodes.length === 0) {
+      setMessage({ text: "Нет утверждённых инициатив для оптимизации", ok: false });
+      return;
+    }
     setMessage(null);
     start();
   }
@@ -117,7 +159,7 @@ export function ScenarioPage() {
             Оптимизация портфеля
           </h1>
           <p className="mt-2 max-w-xl text-[15px] text-mute">
-            Локальная симуляция: нормализация SAW → Knapsack 0-1 → зависимости → финальный набор.
+            Сначала выберите, что важнее, и каким способом собирать набор. Кандидаты — те же утверждённые инициативы, что и в ручном портфеле.
           </p>
         </div>
         <motion.div
@@ -142,7 +184,7 @@ export function ScenarioPage() {
                       : "bg-panel-2 text-mute",
             )}
           >
-            {snap.status}
+            {STATUS_LABEL[snap.status] ?? snap.status}
           </motion.span>
           <motion.div variants={fadeUp}>
             <Button variant="ghost" onClick={onReset} data-cursor-label="Сброс">
@@ -162,7 +204,7 @@ export function ScenarioPage() {
                 Продолжить
               </Button>
             ) : (
-              <Button onClick={onStart} disabled={approved} data-cursor-label="Оптимизировать">
+              <Button onClick={onStart} disabled={approved || !loaded} data-cursor-label="Оптимизировать">
                 <Play size={14} />
                 Оптимизировать
               </Button>
@@ -180,6 +222,37 @@ export function ScenarioPage() {
             </Button>
           </motion.div>
         </motion.div>
+        <div className="basis-full grid gap-3 pt-1">
+          <OptionRow
+            title="Критерий"
+            options={CRITERION_OPTIONS}
+            active={focus}
+            onPick={chooseFocus}
+          />
+          <OptionRow
+            title="Методика"
+            options={METHOD_OPTIONS}
+            active={method}
+            onPick={chooseMethod}
+          />
+          <label className="flex flex-wrap items-center gap-3 text-[13px] text-mute">
+            Бюджетный лимит
+            <input
+              type="number"
+              min={1}
+              step={100000}
+              value={budgetCap}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                if (!Number.isFinite(next) || next <= 0) return;
+                setBudgetCap(next);
+                setMessage(null);
+                reset();
+              }}
+              className="h-8 w-40 rounded-md border border-hairline bg-panel px-2 text-paper"
+            />
+          </label>
+        </div>
         {message && (
           <p className={cn("basis-full text-[13px]", message.ok ? "text-signal" : "text-reject")}>
             {message.text}
@@ -203,7 +276,7 @@ export function ScenarioPage() {
                 : `${formatMoney(snap.budgetUsed)} (${Math.round((snap.budgetUsed / snap.budgetCap) * 100)}%)`,
           },
           {
-            label: "Сумма баллов SAW",
+            label: "Сумма баллов",
             value: snap.stage === "idle" ? "—" : formatScore(snap.scoreSum),
           },
           {
@@ -303,7 +376,7 @@ export function ScenarioPage() {
                       {active && (
                         <motion.span
                           layoutId="stage-active-bar"
-                          className="absolute inset-x-0 top-0 h-0.5 bg-accent"
+                          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-accent"
                           transition={springSoft}
                         />
                       )}
@@ -349,37 +422,36 @@ export function ScenarioPage() {
                   className="space-y-3 px-4 py-4"
                 >
                   <div>
-                    <p className="font-mono text-[11px] text-accent">{selected.id}</p>
-                    <p className="font-display mt-1 text-xl text-paper">{selected.name}</p>
+                    <p className="font-display text-xl text-paper">{selected.name}</p>
                     <p className="mt-1 text-xs text-mute">
                       {selected.department} · {selected.owner}
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-2 border-t border-hairline pt-3">
                     <Metric label="Бюджет" value={formatMoney(selected.budget)} />
-                    <Metric label="ЧПС" value={formatMoney(selected.npv)} />
-                    <Metric label="SAW" value={formatScore(selected.score)} />
+                    <Metric label="Эффект" value={formatMoney(selected.npv)} />
+                    <Metric label="Балл" value={formatScore(selected.score)} />
                     <Metric
                       label="Статус"
                       value={
                         approved && selected.selected
-                          ? "APPROVED"
+                          ? "Утверждён"
                           : selected.selected
-                            ? "IN"
+                            ? "В наборе"
                             : selected.evaluated
-                              ? "OUT"
+                              ? "Не вошёл"
                               : "—"
                       }
                       accent={selected.selected}
                     />
                   </div>
                   <div className="border-t border-hairline pt-3">
-                    <p className="meta mb-2">Критерии (mock)</p>
+                    <p className="meta mb-2">Критерии</p>
                     <div className="space-y-1.5">
                       {(
                         [
                           ["Стратегия", selected.criteria.strategy],
-                          ["Риск*", selected.criteria.risk],
+                          ["Риск", selected.criteria.risk],
                           ["Готовность", selected.criteria.readiness],
                         ] as const
                       ).map(([label, v], i) => (
@@ -447,7 +519,7 @@ export function ScenarioPage() {
                     >
                       {approved
                         ? "Утверждён в составе портфеля."
-                        : "Включён: высокая плотность SAW/бюджет при соблюдении лимита и зависимостей."}
+                        : `Включён: ${METHOD_OPTIONS.find((item) => item.id === method)?.detail ?? "укладывается в бюджет"}.`}
                     </motion.p>
                   )}
                 </motion.div>
@@ -468,7 +540,7 @@ export function ScenarioPage() {
             <header className="border-b border-hairline px-4 py-3">
               <h2 className="text-[14px] font-medium text-paper">Журнал событий</h2>
               <p className="mt-1 font-mono text-[10px] text-mute">
-                Оценено: {snap.evaluatedCount} · {paused ? "пауза" : snap.status.toLowerCase()}
+                Оценено: {snap.evaluatedCount} · {paused ? "пауза" : (STATUS_LABEL[snap.status] ?? snap.status).toLowerCase()}
               </p>
             </header>
             <div className="max-h-[220px] overflow-auto xl:max-h-[280px]">
@@ -497,6 +569,97 @@ export function ScenarioPage() {
         </motion.aside>
       </motion.div>
     </motion.div>
+  );
+}
+
+function OptionRow<T extends string>({
+  title,
+  options,
+  active,
+  onPick,
+}: {
+  title: string;
+  options: { id: T; label: string; detail: string }[];
+  active: T;
+  onPick: (id: T) => void;
+}) {
+  return (
+    <div>
+      <p className="meta mb-1.5">{title}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((item) => (
+          <HintChip
+            key={item.id}
+            hintId={`${title}-${item.id}-hint`}
+            label={item.label}
+            detail={item.detail}
+            active={item.id === active}
+            onPick={() => onPick(item.id)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const HINT_WIDTH = 256;
+
+function HintChip({
+  hintId,
+  label,
+  detail,
+  active,
+  onPick,
+}: {
+  hintId: string;
+  label: string;
+  detail: string;
+  active: boolean;
+  onPick: () => void;
+}) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [shift, setShift] = useState<number | null>(null);
+
+  function place() {
+    const button = buttonRef.current;
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    const margin = 12;
+    const centered = rect.left + rect.width / 2 - HINT_WIDTH / 2;
+    const left = Math.max(margin, Math.min(centered, window.innerWidth - HINT_WIDTH - margin));
+    setShift(left - rect.left);
+  }
+
+  return (
+    <span className="group relative" onMouseEnter={place}>
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={onPick}
+        onFocus={place}
+        aria-describedby={hintId}
+        className={cn(
+          "rounded-full border px-3 py-1 text-[12px] transition-colors",
+          active
+            ? "border-accent/40 bg-accent-soft text-paper"
+            : "border-hairline text-mute hover:border-hairline-strong hover:text-paper",
+        )}
+      >
+        {label}
+      </button>
+      <span
+        id={hintId}
+        role="tooltip"
+        style={shift == null ? undefined : { left: shift }}
+        className={cn(
+          "pointer-events-none absolute bottom-[calc(100%+8px)] z-30 w-64 rounded-lg border border-accent bg-panel px-3 py-2.5 text-left opacity-0 shadow-elev transition-opacity group-hover:opacity-100 group-focus-within:opacity-100",
+          shift == null && "left-1/2 -translate-x-1/2",
+        )}
+      >
+        <span className="block text-[12px] font-medium text-accent">{label}</span>
+        <span className="mt-1 block text-[12px] leading-snug text-paper">{detail}</span>
+      </span>
+    </span>
   );
 }
 

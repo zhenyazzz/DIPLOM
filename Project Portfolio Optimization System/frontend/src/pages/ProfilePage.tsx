@@ -36,7 +36,7 @@ const ROLE_TITLE: Record<UserRole, string> = {
 
 const ROLE_ACCESS: Record<UserRole, string[]> = {
   INITIATOR: ["Реестр проектов", "Финансы", "Уведомления"],
-  EXPERT_ANALYST: ["Реестр проектов", "Финансы", "Оценки SAW", "Уведомления"],
+  EXPERT_ANALYST: ["Реестр проектов", "Финансы", "Оценки", "Уведомления"],
   DECISION_MAKER: ["Реестр проектов", "Оценки", "Оптимизация", "Портфели", "Уведомления"],
   ADMIN: [
     "Реестр проектов",

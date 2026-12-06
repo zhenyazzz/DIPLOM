@@ -28,6 +28,7 @@ public class NotificationIngestServiceImpl implements NotificationIngestService 
 
     private final NotificationRepository notifications;
     private final DeliveryAttemptRepository attempts;
+    private final DeliveryAttemptWriter deliveries;
     private final NotificationPushService push;
     private final NotificationEmailService email;
 
@@ -67,9 +68,17 @@ public class NotificationIngestServiceImpl implements NotificationIngestService 
         NotificationResponse response = NotificationMappings.toResponse(notification);
         boolean sendEmail = NotificationEmailPolicy.requiresEmail(notification.getEventType());
         afterCommit(() -> {
-            recordWsDelivery(id, userId, response);
+            try {
+                recordWsDelivery(id, userId, response);
+            } catch (RuntimeException ex) {
+                log.warn("WebSocket delivery record failed for {}", id, ex);
+            }
             if (sendEmail) {
-                recordEmailDelivery(notification);
+                try {
+                    recordEmailDelivery(notification);
+                } catch (RuntimeException ex) {
+                    log.warn("Email delivery record failed for {}", id, ex);
+                }
             }
         });
     }
@@ -90,7 +99,7 @@ public class NotificationIngestServiceImpl implements NotificationIngestService 
             ws.setErrorCode(NotificationChannels.NO_SUBSCRIBERS);
             ws.setErrorMessage("No WebSocket subscribers");
         }
-        attempts.save(ws);
+        deliveries.save(ws);
     }
 
     private void recordEmailDelivery(NotificationEntity notification) {
@@ -118,7 +127,7 @@ public class NotificationIngestServiceImpl implements NotificationIngestService 
             mail.setErrorCode(result.errorCode());
             mail.setErrorMessage(result.errorMessage());
         }
-        attempts.save(mail);
+        deliveries.save(mail);
     }
 
     private static DeliveryAttemptEntity attempt(UUID notificationId, String channel, Instant attemptedAt) {

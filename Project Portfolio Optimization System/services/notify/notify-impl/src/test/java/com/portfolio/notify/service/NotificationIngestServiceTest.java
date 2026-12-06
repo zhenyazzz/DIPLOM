@@ -14,6 +14,7 @@ import com.portfolio.notify.entity.DeliveryAttemptEntity;
 import com.portfolio.notify.entity.NotificationEntity;
 import com.portfolio.notify.repository.DeliveryAttemptRepository;
 import com.portfolio.notify.repository.NotificationRepository;
+import com.portfolio.notify.service.impl.DeliveryAttemptWriter;
 import com.portfolio.notify.service.impl.NotificationIngestServiceImpl;
 import com.portfolio.notify.support.NotificationChannels;
 import java.util.List;
@@ -39,6 +40,9 @@ class NotificationIngestServiceTest {
     private DeliveryAttemptRepository attempts;
 
     @Mock
+    private DeliveryAttemptWriter deliveries;
+
+    @Mock
     private NotificationPushService push;
 
     @Mock
@@ -55,14 +59,16 @@ class NotificationIngestServiceTest {
 
         verify(notifications, never()).save(any());
         verify(attempts, never()).save(any());
+        verify(deliveries, never()).save(any());
         verify(push, never()).push(any(), any());
         verify(email, never()).send(any());
     }
 
     @Test
-    void acceptRoutineEventSkipsEmail() {
+    void acceptSubmittedEventAlsoSendsEmail() {
         when(notifications.existsById(EVENT_ID)).thenReturn(false);
         when(push.push(any(), any())).thenReturn(1);
+        when(email.send(any())).thenReturn(NotificationEmailService.EmailSendResult.ok());
 
         service.accept(event(PortfolioEvents.INITIATIVE_SUBMITTED));
 
@@ -75,7 +81,8 @@ class NotificationIngestServiceTest {
         assertThat(notification.getRelatedEntityId()).isEqualTo(PROJECT_ID);
 
         ArgumentCaptor<DeliveryAttemptEntity> savedAttempts = ArgumentCaptor.forClass(DeliveryAttemptEntity.class);
-        verify(attempts, times(2)).save(savedAttempts.capture());
+        verify(attempts, times(1)).save(savedAttempts.capture());
+        verify(deliveries, times(2)).save(savedAttempts.capture());
         List<DeliveryAttemptEntity> recorded = savedAttempts.getAllValues();
 
         DeliveryAttemptEntity inApp = recorded.get(0);
@@ -86,7 +93,7 @@ class NotificationIngestServiceTest {
         assertThat(ws.getChannel()).isEqualTo(NotificationChannels.WS);
         assertThat(ws.getStatus()).isEqualTo(NotificationChannels.SENT);
         verify(push).push(eq(USER_ID), any());
-        verify(email, never()).send(any());
+        verify(email).send(any());
     }
 
     @Test
@@ -98,7 +105,8 @@ class NotificationIngestServiceTest {
         service.accept(event(PortfolioEvents.INITIATIVE_REGISTERED));
 
         ArgumentCaptor<DeliveryAttemptEntity> savedAttempts = ArgumentCaptor.forClass(DeliveryAttemptEntity.class);
-        verify(attempts, times(3)).save(savedAttempts.capture());
+        verify(attempts, times(1)).save(savedAttempts.capture());
+        verify(deliveries, times(2)).save(savedAttempts.capture());
         DeliveryAttemptEntity mail = savedAttempts.getAllValues().get(2);
         assertThat(mail.getChannel()).isEqualTo(NotificationChannels.EMAIL);
         assertThat(mail.getStatus()).isEqualTo(NotificationChannels.SENT);
@@ -117,16 +125,18 @@ class NotificationIngestServiceTest {
     void acceptRecordsFailedWebSocketAttemptWhenNobodyIsConnected() {
         when(notifications.existsById(EVENT_ID)).thenReturn(false);
         when(push.push(any(), any())).thenReturn(0);
+        when(email.send(any())).thenReturn(NotificationEmailService.EmailSendResult.ok());
 
         service.accept(event(PortfolioEvents.INITIATIVE_SUBMITTED));
 
         ArgumentCaptor<DeliveryAttemptEntity> savedAttempts = ArgumentCaptor.forClass(DeliveryAttemptEntity.class);
-        verify(attempts, times(2)).save(savedAttempts.capture());
+        verify(attempts, times(1)).save(savedAttempts.capture());
+        verify(deliveries, times(2)).save(savedAttempts.capture());
         DeliveryAttemptEntity ws = savedAttempts.getAllValues().get(1);
         assertThat(ws.getChannel()).isEqualTo(NotificationChannels.WS);
         assertThat(ws.getStatus()).isEqualTo(NotificationChannels.FAILED);
         assertThat(ws.getErrorCode()).isEqualTo(NotificationChannels.NO_SUBSCRIBERS);
-        verify(email, never()).send(any());
+        verify(email).send(any());
     }
 
     @Test
@@ -140,7 +150,8 @@ class NotificationIngestServiceTest {
         service.accept(event(PortfolioEvents.INITIATIVE_REJECTED));
 
         ArgumentCaptor<DeliveryAttemptEntity> savedAttempts = ArgumentCaptor.forClass(DeliveryAttemptEntity.class);
-        verify(attempts, times(3)).save(savedAttempts.capture());
+        verify(attempts, times(1)).save(savedAttempts.capture());
+        verify(deliveries, times(2)).save(savedAttempts.capture());
         DeliveryAttemptEntity mail = savedAttempts.getAllValues().get(2);
         assertThat(mail.getChannel()).isEqualTo(NotificationChannels.EMAIL);
         assertThat(mail.getStatus()).isEqualTo(NotificationChannels.FAILED);

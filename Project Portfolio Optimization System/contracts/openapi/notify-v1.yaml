@@ -33,6 +33,29 @@ paths:
                   $ref: '#/components/schemas/NotificationResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+    delete:
+      operationId: deleteAllNotifications
+      summary: Delete all current user notifications
+      tags: [notifications]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: All notifications deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Mark all current user notifications as read
+      tags: [notifications]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: All unread notifications marked read
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /api/v1/notifications/{id}/read:
     post:
       operationId: markNotificationRead

@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
+import { loadOptimizationProjects } from "../data/livePortfolio";
 import {
   BUDGET_CAP,
+  CRITERION_OPTIONS,
+  METHOD_OPTIONS,
   STAGE_META,
-  portfolioProjects,
   runLocalOptimization,
+  type CriterionFocus,
+  type OptimizationMethod,
+  type PortfolioProject,
   type SimNode,
   type SimSnapshot,
   type SimStage,
@@ -20,8 +25,8 @@ const STAGES: Exclude<SimStage, "idle" | "done">[] = [
 const STAGE_DURATION = 2.2;
 const SNAP_MIN_MS = 80;
 
-function blankNodes(): SimNode[] {
-  return portfolioProjects.map((p) => ({
+function toBlank(projects: PortfolioProject[]): SimNode[] {
+  return projects.map((p) => ({
     ...p,
     selected: false,
     evaluated: false,
@@ -35,6 +40,7 @@ function snapshotFrom(
   progress: number,
   status: SimSnapshot["status"],
   events: SimSnapshot["events"],
+  budgetCap = BUDGET_CAP,
 ): SimSnapshot {
   const showTotals =
     stage === "knapsack" ||
@@ -51,7 +57,7 @@ function snapshotFrom(
             status === "APPROVED"
               ? "Состав портфеля зафиксирован"
               : stage === "done"
-                ? "Портфель OPTIMAL"
+                ? "Набор собран"
                 : "Готов к запуску",
         }
       : STAGE_META[stage];
@@ -62,7 +68,7 @@ function snapshotFrom(
     stageDetail: meta.detail,
     progress,
     nodes,
-    budgetCap: BUDGET_CAP,
+    budgetCap,
     budgetUsed: picked.reduce((s, n) => s + n.budget, 0),
     scoreSum: picked.reduce((s, n) => s + n.score, 0),
     selectedCount: picked.length,
@@ -72,18 +78,52 @@ function snapshotFrom(
   };
 }
 
-export function useOptimizationSim() {
-  const result = useMemo(() => runLocalOptimization(portfolioProjects, BUDGET_CAP), []);
+export function useOptimizationSim(
+  focus: CriterionFocus,
+  method: OptimizationMethod,
+  budgetCap = BUDGET_CAP,
+) {
+  const cap = Number.isFinite(budgetCap) && budgetCap > 0 ? budgetCap : BUDGET_CAP;
+  const capRef = useRef(cap);
+  capRef.current = cap;
+  const projectsRef = useRef<PortfolioProject[]>([]);
+  const [projects, setProjects] = useState<PortfolioProject[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const result = useMemo(
+    () => runLocalOptimization(projects, cap, { focus, method }),
+    [projects, cap, focus, method],
+  );
   const [snap, setSnap] = useState<SimSnapshot>(() =>
-    snapshotFrom("idle", blankNodes(), 0, "STANDBY", []),
+    snapshotFrom("idle", [], 0, "STANDBY", []),
   );
   const [paused, setPaused] = useState(false);
   const [approved, setApproved] = useState(false);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const eventsRef = useRef<{ t: number; text: string }[]>([]);
-  const nodesRef = useRef<SimNode[]>(blankNodes());
+  const nodesRef = useRef<SimNode[]>([]);
   const lastSnapAt = useRef(0);
   const approvedRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadOptimizationProjects()
+      .then((list) => {
+        if (cancelled || approvedRef.current) return;
+        projectsRef.current = list;
+        setProjects(list);
+        nodesRef.current = toBlank(list);
+        setSnap(snapshotFrom("idle", nodesRef.current, 0, "STANDBY", eventsRef.current, capRef.current));
+      })
+      .catch(() => {
+        if (!cancelled) setProjects([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const publish = useCallback(
     (
@@ -96,7 +136,7 @@ export function useOptimizationSim() {
       if (!force && now - lastSnapAt.current < SNAP_MIN_MS) return;
       lastSnapAt.current = now;
       const nextStatus = approvedRef.current ? "APPROVED" : status;
-      setSnap(snapshotFrom(stage, nodesRef.current, progress, nextStatus, eventsRef.current));
+      setSnap(snapshotFrom(stage, nodesRef.current, progress, nextStatus, eventsRef.current, capRef.current));
     },
     [],
   );
@@ -113,21 +153,23 @@ export function useOptimizationSim() {
   };
 
   const start = useCallback(() => {
-    if (approvedRef.current) return;
+    if (approvedRef.current || projectsRef.current.length === 0) return;
     kill();
     setPaused(false);
     setApproved(false);
     approvedRef.current = false;
     eventsRef.current = [];
-    nodesRef.current = blankNodes();
-    pushEvent("Запуск локальной симуляции оптимизации");
+    nodesRef.current = toBlank(projectsRef.current);
+    const criterion = CRITERION_OPTIONS.find((item) => item.id === focus)?.label ?? "Общая оценка";
+    const approach = METHOD_OPTIONS.find((item) => item.id === method)?.label ?? "Эффект на рубль";
+    pushEvent(`Запуск отбора «${approach}». Критерий — ${criterion}.`);
     publish("normalize", 0.01, "RUNNING", true);
 
     const tl = gsap.timeline({
       onComplete: () => {
         nodesRef.current = result.nodes;
         pushEvent(
-          `OPTIMAL · ${result.selectedCount} проектов · бюджет ${result.budgetUsed.toLocaleString("ru-RU")}`,
+          `Набор найден · ${result.selectedCount} проектов · бюджет ${result.budgetUsed.toLocaleString("ru-RU")}`,
         );
         publish("done", 1, "OPTIMAL", true);
       },
@@ -138,11 +180,11 @@ export function useOptimizationSim() {
 
       tl.call(() => {
         if (stage === "normalize") {
-          pushEvent("Нормализация SAW · вход объектов в пространство");
-          nodesRef.current = blankNodes();
+          pushEvent("Оценки приведены к одной шкале");
+          nodesRef.current = toBlank(projectsRef.current);
         }
         if (stage === "knapsack") {
-          pushEvent("Knapsack 0-1 · оценка плотности SAW/бюджет");
+          pushEvent("Отбор инициатив в пределах бюджета");
           nodesRef.current = result.nodes.map((n) => ({
             ...n,
             selected: false,
@@ -151,11 +193,11 @@ export function useOptimizationSim() {
           }));
         }
         if (stage === "dependencies") {
-          pushEvent("Проверка зависимостей и ремонт комбинаций");
+          pushEvent("Проверка связей между инициативами");
           nodesRef.current = result.nodes;
         }
         if (stage === "final") {
-          pushEvent("Сходимость финального портфеля");
+          pushEvent("Собран итоговый набор");
           nodesRef.current = result.nodes;
         }
         publish(stage, i / STAGES.length, "RUNNING", true);
@@ -169,8 +211,8 @@ export function useOptimizationSim() {
           const overall = (i + local.t) / STAGES.length;
 
           if (stage === "normalize") {
-            const count = Math.max(1, Math.floor(local.t * portfolioProjects.length));
-            nodesRef.current = blankNodes().map((n, idx) => ({
+            const count = Math.max(1, Math.floor(local.t * projectsRef.current.length));
+            nodesRef.current = toBlank(projectsRef.current).map((n, idx) => ({
               ...n,
               evaluated: idx < count,
             }));
@@ -200,7 +242,7 @@ export function useOptimizationSim() {
     });
 
     tlRef.current = tl;
-  }, [kill, publish, result]);
+  }, [focus, kill, method, publish, result]);
 
   const pause = useCallback(() => {
     if (approvedRef.current) return;
@@ -225,7 +267,7 @@ export function useOptimizationSim() {
     setApproved(true);
     nodesRef.current = result.nodes;
     pushEvent(
-      `Утверждён портфель · ${result.selectedCount} проектов · ${formatBudget(result.budgetUsed)} · SAW ${result.scoreSum.toFixed(3)}`,
+      `Портфель утверждён · ${result.selectedCount} проектов · ${formatBudget(result.budgetUsed)}`,
     );
     publish("done", 1, "APPROVED", true);
     return true;
@@ -237,11 +279,11 @@ export function useOptimizationSim() {
     setApproved(false);
     approvedRef.current = false;
     eventsRef.current = [];
-    nodesRef.current = blankNodes();
-    setSnap(snapshotFrom("idle", nodesRef.current, 0, "STANDBY", []));
+    nodesRef.current = toBlank(projectsRef.current);
+    setSnap(snapshotFrom("idle", nodesRef.current, 0, "STANDBY", [], capRef.current));
   }, [kill]);
 
-  return { snap, paused, approved, start, pause, resume, reset, approve, result };
+  return { snap, paused, approved, loaded, start, pause, resume, reset, approve, result };
 }
 
 function formatBudget(n: number) {
