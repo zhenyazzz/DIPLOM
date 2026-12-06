@@ -27,7 +27,7 @@ public final class GrpcRetry {
                 return action.get();
             } catch (StatusRuntimeException ex) {
                 last = ex;
-                if (!isRetryable(ex.getStatus().getCode()) || attempt == maxAttempts) {
+                if (!GrpcErrors.isTransient(ex.getStatus().getCode()) || attempt == maxAttempts) {
                     throw ex;
                 }
                 sleep(BACKOFF_MILLIS[Math.min(attempt - 1, BACKOFF_MILLIS.length - 1)]);
@@ -41,12 +41,6 @@ public final class GrpcRetry {
             action.run();
             return null;
         });
-    }
-
-    static boolean isRetryable(Status.Code code) {
-        return code == Status.Code.UNAVAILABLE
-                || code == Status.Code.DEADLINE_EXCEEDED
-                || code == Status.Code.RESOURCE_EXHAUSTED;
     }
 
     private static void sleep(long millis) {

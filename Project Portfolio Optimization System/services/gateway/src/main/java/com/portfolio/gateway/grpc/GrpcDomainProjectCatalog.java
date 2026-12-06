@@ -21,7 +21,9 @@ import com.portfolio.gateway.catalog.model.ProjectSnapshot;
 import com.portfolio.gateway.catalog.model.ProjectStatus;
 import com.portfolio.gateway.catalog.model.StatusCount;
 import com.portfolio.gateway.catalog.model.StrategicGoalCard;
+import com.portfolio.contracts.support.GrpcErrors;
 import com.portfolio.contracts.support.GrpcRetry;
+import com.portfolio.gateway.catalog.exception.UpstreamUnavailableException;
 import com.portfolio.gateway.catalog.port.DomainProjectCatalog;
 import io.grpc.StatusRuntimeException;
 import java.util.List;
@@ -199,7 +201,7 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
     }
 
     private static RuntimeException failure(StatusRuntimeException ex) {
-        String description = ex.getStatus().getDescription() == null ? "" : ex.getStatus().getDescription();
+        String description = GrpcErrors.description(ex);
         int colon = description.indexOf(':');
         String code = colon > 0 ? description.substring(0, colon).trim() : "";
         String message = colon >= 0 ? description.substring(colon + 1).trim() : description;
@@ -210,6 +212,9 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
             case NOT_FOUND -> new ProjectNotFoundException(message);
             case ALREADY_EXISTS -> new ConflictException(message);
             case FAILED_PRECONDITION -> new IllegalStatusTransitionException(message);
+            case DEADLINE_EXCEEDED -> new UpstreamUnavailableException("UPSTREAM_TIMEOUT", message);
+            case UNAVAILABLE, RESOURCE_EXHAUSTED ->
+                    new UpstreamUnavailableException("UPSTREAM_UNAVAILABLE", message);
             case INTERNAL -> new CatalogValidationException(
                     code.isBlank() ? "INTERNAL_ERROR: " + message : code + ": " + message);
             default -> new CatalogValidationException(

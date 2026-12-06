@@ -60,10 +60,14 @@ public class FinanceEventPublisher {
     }
 
     private void send(String topic, String key, byte[] payload) {
-        kafka.send(topic, key, payload).whenComplete((result, error) -> {
-            if (error != null) {
-                log.warn("Kafka publish to {} failed: {}", topic, error.getMessage());
-            }
-        });
+        try {
+            kafka.send(topic, key, payload).whenComplete((result, error) -> {
+                if (error != null) {
+                    log.warn("Kafka publish to {} failed: {}", topic, error.getMessage());
+                }
+            });
+        } catch (RuntimeException ex) {
+            log.warn("Kafka publish to {} failed: {}", topic, ex.getMessage());
+        }
     }
 }
