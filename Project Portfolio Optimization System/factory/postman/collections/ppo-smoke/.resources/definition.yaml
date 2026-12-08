@@ -1,0 +1,19 @@
+$kind: collection
+name: ppo-smoke
+description: Adjacent API smoke — login, me, GraphQL projects
+variables:
+  - key: baseUrl
+    value: "{{GATEWAY_URL}}"
+  - key: email
+    value: admin@portfolio.local
+  - key: password
+    value: Admin123!
+  - key: accessToken
+    value: ""
+scripts:
+  - type: http:afterResponse
+    language: text/javascript
+    code: |
+      pm.test('status is success', function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });

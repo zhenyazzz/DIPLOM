@@ -1,0 +1,15 @@
+$kind: http-request
+name: me
+order: 2000
+method: GET
+url: "{{baseUrl}}/api/v1/users/me"
+headers:
+  Authorization: "Bearer {{accessToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('me returns email', function () {
+        const body = pm.response.json();
+        pm.expect(body.email).to.eql(pm.collectionVariables.get('email') || 'admin@portfolio.local');
+      });
