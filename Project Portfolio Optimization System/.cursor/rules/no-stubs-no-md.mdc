@@ -13,6 +13,7 @@ Allowed exceptions only:
 
 - `AGENTS.md` (root and service-level agent guides already in the repo)
 - `.cursor/rules/*.mdc`
+- `.cursor/skills/**/SKILL.md`
 
 Do not add README, NOTES, TODO markdown, observability writeups, or "follow-up" docs. Put explanations in Obsidian outside the repo.
 

@@ -1,0 +1,23 @@
+$kind: http-request
+name: login
+order: 1000
+method: POST
+url: "{{baseUrl}}/api/v1/auth/login"
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |
+    {
+      "email": "{{email}}",
+      "password": "{{password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('login returns accessToken', function () {
+        const body = pm.response.json();
+        pm.expect(body.accessToken).to.be.a('string').and.not.empty;
+        pm.collectionVariables.set('accessToken', body.accessToken);
+      });

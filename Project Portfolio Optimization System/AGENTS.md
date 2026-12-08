@@ -2,10 +2,17 @@
 
 ## Запреты для агента
 
-- **Markdown**: не создавать и не править `.md` (кроме уже существующих `AGENTS.md` и `.cursor/rules/*.mdc`). README / заметки / «follow-up» в репо не писать; пояснения — в Obsidian вне репо.
+- **Markdown**: не создавать и не править `.md`, кроме уже существующих `AGENTS.md`, `.cursor/rules/*.mdc` и **`.cursor/skills/**/SKILL.md`**. README / заметки / «follow-up» в репо не писать; пояснения — в Obsidian вне репо.
 - **Заготовки и временные фиксы запрещены**: никаких stub/scaffold «на потом», полупроводки, хаков и недоделок. Сдача только полноценно рабочим изменением.
 - **Комментарии в коде** — полный запрет (см. ниже).
 - **Java `var`** — запрещён.
+- **Тесты**: не удалять, не комментировать, не `@Disabled` / `skip` ради зелёного CI; не снижать порог покрытия изменённых строк ниже 70% (порог проверяет CI).
+- **Сканеры локально запрещены**: не запускать Semgrep / gitleaks / Trivy / Sonar / тяжёлый coverage gate локально. После кода: rebuild только изменённых сервисов → `factory/scripts/test-task.sh` (unit/IT + smoke/e2e по стенду) → при UI — Playwright/браузер + логи. Coverage (`--coverage`) и сканеры — только CI на PR.
+- **Git**: не делать `push` в `main`/`master`; изменения только через PR.
+- **`.github/`**: не править workflows / CODEOWNERS / scanner configs без явного запроса и ревью (CODEOWNERS).
+- **Docker**: полный стек **up** в начале сессии — норма (`factory/scripts/stand-up.sh`, `--no-build`). Запрещено — параллельно **пересобирать** все 7 Java-сервисов. После задачи — serial / changed-only (`factory/scripts/stand-build.sh <svc>`, `--rebuild-changed`). Bootstrap образов один раз: `factory/scripts/stand-build.sh --all`.
+
+Фабрика (стенд, тесты, smoke): всё в `factory/`. Скилл `/task`: `.cursor/skills/task/SKILL.md`.
 
 ## Observability (ЛР7)
 

@@ -1,0 +1,8 @@
+title = "DIPLOM gitleaks"
+
+[allowlist]
+description = "Allowlisted paths"
+paths = [
+  '''(?i)docs/planning/.*''',
+  '''(?i).*\.md$''',
+]

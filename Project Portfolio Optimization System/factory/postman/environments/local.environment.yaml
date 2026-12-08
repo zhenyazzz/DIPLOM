@@ -1,0 +1,7 @@
+$kind: environment
+name: local
+values:
+  - key: GATEWAY_URL
+    value: http://localhost:18090
+  - key: BASE_URL
+    value: http://localhost:5173

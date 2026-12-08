@@ -12,8 +12,17 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!infra/.env.example
+.stand.env
 *.pem
 *.key
+
+# --- Factory stand / reports ---
+reports/
+factory/reports/
+factory/e2e/node_modules/
+factory/e2e/test-results/
+factory/e2e/playwright-report/
 
 # --- Logs / temp ---
 logs/

@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1
+
+FROM maven:3.9.11-eclipse-temurin-25 AS build
+ARG SERVICE_DIR
+ARG JAR_PATH
+WORKDIR /workspace
+COPY libs/common-security libs/common-security
+COPY libs/common-web libs/common-web
+COPY libs/service-contracts libs/service-contracts
+COPY ${SERVICE_DIR} ${SERVICE_DIR}
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -f libs/common-security/pom.xml install -DskipTests \
+ && mvn -B -f libs/common-web/pom.xml install -DskipTests \
+ && mvn -B -f libs/service-contracts/pom.xml install -DskipTests \
+ && mvn -B -f ${SERVICE_DIR}/pom.xml package -DskipTests
+
+FROM eclipse-temurin:25-jre
+ARG JAR_PATH
+ARG EXPOSE_PORT=8080
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && groupadd --system --gid 1001 app \
+ && useradd --system --uid 1001 --gid app --home-dir /app --no-create-home app
+WORKDIR /app
+COPY --from=build --chown=app:app /workspace/${JAR_PATH} app.jar
+USER app
+EXPOSE ${EXPOSE_PORT}
+ENTRYPOINT ["java", "-jar", "app.jar"]

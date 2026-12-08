@@ -1,0 +1,12 @@
+# Factory / governance — require review
+/.github/ @zhenyazzz
+/.github/** @zhenyazzz
+
+# Stand / quality / smoke (single factory folder)
+"/Project Portfolio Optimization System/factory/" @zhenyazzz
+"/Project Portfolio Optimization System/factory/**" @zhenyazzz
+
+# Scanner configs
+/.gitleaks.toml @zhenyazzz
+/semgrep.yml @zhenyazzz
+"/Project Portfolio Optimization System/.trivyignore" @zhenyazzz
