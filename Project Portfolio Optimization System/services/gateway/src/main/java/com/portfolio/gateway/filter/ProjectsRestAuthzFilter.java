@@ -46,7 +46,11 @@ public class ProjectsRestAuthzFilter extends OncePerRequestFilter implements Ord
 
         Optional<String> operation = ProjectsRestAccess.operation(request.getMethod(), path);
         if (operation.isEmpty()) {
-            chain.doFilter(request, response);
+            problems.write(
+                    response,
+                    HttpStatus.FORBIDDEN,
+                    "FORBIDDEN",
+                    "Unsupported method or path for /api/v1/projects");
             return;
         }
 

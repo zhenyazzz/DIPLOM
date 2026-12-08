@@ -79,7 +79,7 @@ public class PortfolioCommandService {
         if ("ADMIN".equals(claims.role())) {
             return;
         }
-        if (snapshot.ownerId().equals(claims.subject())) {
+        if (snapshot.ownerId() != null && snapshot.ownerId().equals(claims.subject())) {
             return;
         }
         throw GraphqlSecurityException.forbidden("Only the initiative owner or ADMIN may submit");
