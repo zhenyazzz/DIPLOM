@@ -92,7 +92,10 @@ public class PortfolioGraphqlErrors {
     }
 
     @GraphQlExceptionHandler
-    public GraphQLError unexpected(Exception ex) {
+    public GraphQLError unexpected(Throwable ex) {
+        if (ex instanceof GraphqlSecurityException security) {
+            return security(security);
+        }
         return GraphqlErrorBuilder.newError()
                 .message("Unexpected server error")
                 .errorType(ErrorType.INTERNAL_ERROR)

@@ -13,9 +13,12 @@ public class StubParticipantDirectory implements ParticipantDirectory {
 
     @Override
     public Optional<ParticipantCard> findById(UUID id) {
+        if (id == null) {
+            return Optional.empty();
+        }
         if (StubDomainProjectCatalog.OWNER_ID.equals(id)) {
             return Optional.of(new ParticipantCard(id, "System Admin"));
         }
-        return Optional.empty();
+        return Optional.of(new ParticipantCard(id, "User " + id));
     }
 }

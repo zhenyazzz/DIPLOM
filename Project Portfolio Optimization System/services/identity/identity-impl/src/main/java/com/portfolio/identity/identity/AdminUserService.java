@@ -6,6 +6,7 @@ import com.portfolio.identity.api.identity.SetBlockedRequest;
 import com.portfolio.identity.api.identity.UpdateUserRequest;
 import com.portfolio.identity.api.identity.UserResponse;
 import com.portfolio.identity.api.identity.UserRole;
+import com.portfolio.identity.auth.AccessSessionService;
 import com.portfolio.identity.auth.RefreshSessionService;
 import com.portfolio.identity.shared.ApiException;
 import java.util.List;
@@ -24,6 +25,7 @@ public class AdminUserService {
     private final RoleRepository roleRepository;
     private final UserMapper userMapper;
     private final RefreshSessionService refreshSessionService;
+    private final AccessSessionService accessSessionService;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
@@ -72,7 +74,7 @@ public class AdminUserService {
 
         if (request.password() != null && !request.password().isBlank()) {
             user.setPasswordHash(passwordEncoder.encode(request.password()));
-            refreshSessionService.revokeAllForUser(userId);
+            revokeAllSessions(userId);
         }
 
         if (request.role() != null) {
@@ -98,7 +100,7 @@ public class AdminUserService {
                 ensureNotLastActiveAdmin();
             }
             user.setBlocked(true);
-            refreshSessionService.revokeAllForUser(userId);
+            revokeAllSessions(userId);
         } else if (!blocked) {
             user.setBlocked(false);
         }
@@ -109,7 +111,16 @@ public class AdminUserService {
         if (isActiveAdmin(user) && newRole != UserRole.ADMIN) {
             ensureNotLastActiveAdmin();
         }
+        String currentRole = user.getRole() == null ? null : user.getRole().getCode();
         user.setRole(requireRoleEntity(newRole));
+        if (currentRole == null || !currentRole.equals(newRole.name())) {
+            revokeAllSessions(user.getId());
+        }
+    }
+
+    private void revokeAllSessions(UUID userId) {
+        refreshSessionService.revokeAllForUser(userId);
+        accessSessionService.revokeAllForUser(userId);
     }
 
     private RoleEntity requireRoleEntity(UserRole role) {

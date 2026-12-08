@@ -52,6 +52,9 @@ management:
     web:
       exposure:
         include: health,info,prometheus
+  health:
+    mail:
+      enabled: false
   tracing:
     sampling:
       probability: 1.0
