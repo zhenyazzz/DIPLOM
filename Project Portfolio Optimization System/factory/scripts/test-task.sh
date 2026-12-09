@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Task-scoped local quality gate for the agent factory.
 # Default local path: affected unit/IT + optional API smoke / Playwright against the stand.
-# Coverage gate is opt-in (--coverage). Semgrep / gitleaks / Trivy / Sonar stay in CI only.
+# Coverage gate is opt-in (--coverage). Semgrep / gitleaks / Trivy stay in CI only.
 # Never rebuilds all Java services in parallel.
 set -euo pipefail
 
@@ -32,7 +32,7 @@ usage() {
 Usage: factory/scripts/test-task.sh [options]
 
   Local default = tests only (unit/IT + optional smoke/e2e against stand).
-  Coverage gate and scanners (Semgrep/gitleaks/Trivy/Sonar) belong in CI.
+  Coverage gate and scanners (Semgrep/gitleaks/Trivy) belong in CI.
 
   --base <ref>       Diff base (default: origin/main or main)
   --unit-only        Maven/frontend unit tests only; no stand/smoke/e2e
