@@ -202,6 +202,58 @@ class ProjectsRestAuthzTaskTest {
         assertThat(LAST_PATH.get()).isEqualTo("/api/v1/projects/" + PROJECT_ID + "/archive");
     }
 
+    @Test
+    void unarchiveWithAdminAndActiveSessionReachesUpstream() throws Exception {
+        String admin = TestJwt.roleToken(UUID.randomUUID(), "ADMIN");
+
+        HttpResponse<String> response = post("/api/v1/projects/" + PROJECT_ID + "/unarchive", admin);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo(CORE_OK_BODY);
+        assertThat(LAST_PATH.get()).isEqualTo("/api/v1/projects/" + PROJECT_ID + "/unarchive");
+    }
+
+    @Test
+    void unsupportedProjectsMethodReturns403AndDoesNotHitUpstream() throws Exception {
+        String admin = TestJwt.roleToken(UUID.randomUUID(), "ADMIN");
+
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/v1/projects/" + PROJECT_ID))
+                .header("Authorization", "Bearer " + admin)
+                .method("PUT", HttpRequest.BodyPublishers.ofString("{}"));
+        HttpResponse<String> response = CLIENT.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(403);
+        assertThat(response.body()).contains("FORBIDDEN");
+        assertThat(LAST_PATH.get()).isNull();
+    }
+
+    @Test
+    void tokenWithoutJtiReturns401AndDoesNotHitUpstream() throws Exception {
+        String token = TestJwt.tokenWithoutJti(UUID.randomUUID(), "ADMIN");
+
+        HttpResponse<String> response = get("/api/v1/projects", token);
+
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.body()).contains("UNAUTHORIZED");
+        assertThat(LAST_PATH.get()).isNull();
+    }
+
+    @Test
+    void malformedBearerReturns401AndDoesNotHitUpstream() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/v1/projects"))
+                .header("Authorization", "Token not-a-bearer")
+                .GET()
+                .build();
+
+        HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.body()).contains("UNAUTHORIZED");
+        assertThat(LAST_PATH.get()).isNull();
+    }
+
     private HttpResponse<String> get(String path, String bearer) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + path))

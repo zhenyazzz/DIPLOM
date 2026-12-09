@@ -42,8 +42,25 @@ def git_diff_changed_lines(git_root: str, base: str, factory_rel: str) -> set[st
     return need
 
 
-def covered_lines(factory_root: str) -> set[str]:
+def index_main_sources(factory_root: str) -> dict[str, str]:
+    sources: dict[str, str] = {}
+    for walk_dir, _, walk_files in os.walk(factory_root):
+        for name in walk_files:
+            if not name.endswith(".java"):
+                continue
+            full = os.path.join(walk_dir, name).replace("\\", "/")
+            marker = "/src/main/java/"
+            if marker not in full:
+                continue
+            suffix = full.split(marker, 1)[1]
+            sources[suffix] = os.path.relpath(full, factory_root).replace("\\", "/")
+    return sources
+
+
+def jacoco_line_hits(factory_root: str) -> tuple[set[str], set[str]]:
+    sources = index_main_sources(factory_root)
     covered: set[str] = set()
+    executable: set[str] = set()
     for dirpath, _, files in os.walk(factory_root):
         if "jacoco.xml" not in files:
             continue
@@ -58,21 +75,17 @@ def covered_lines(factory_root: str) -> set[str]:
             pkg_path = pkg.get("name", "")
             for sf in pkg.findall("sourcefile"):
                 name = sf.get("name")
-                expected_suffix = f"/src/main/java/{pkg_path}/{name}".replace("\\", "/")
-                rel = None
-                for walk_dir, _, walk_files in os.walk(factory_root):
-                    if name not in walk_files:
-                        continue
-                    full = os.path.join(walk_dir, name).replace("\\", "/")
-                    if full.endswith(expected_suffix):
-                        rel = os.path.relpath(full, factory_root).replace("\\", "/")
-                        break
+                key = f"{pkg_path}/{name}" if pkg_path else name
+                rel = sources.get(key)
                 if not rel:
                     continue
                 for line in sf.findall("line"):
+                    nr = line.get("nr")
+                    marker = f"{rel}:{nr}"
+                    executable.add(marker)
                     if int(line.get("ci", "0")) > 0:
-                        covered.add(f"{rel}:{line.get('nr')}")
-    return covered
+                        covered.add(marker)
+    return covered, executable
 
 
 def main() -> int:
@@ -106,18 +119,39 @@ def main() -> int:
                 json.dump(payload, fh)
         return 0
 
-    covered = covered_lines(factory_root)
-    hit = len(need & covered)
-    total = len(need)
+    covered, executable = jacoco_line_hits(factory_root)
+    need_exec = need & executable
+    if not need_exec:
+        payload = {
+            "changedLines": 0,
+            "covered": 0,
+            "percent": 100,
+            "threshold": threshold,
+            "passed": True,
+            "skippedNonExecutable": len(need),
+        }
+        print("coverage-changed: no executable changed Java lines in JaCoCo reports; skip gate")
+        if out_json:
+            with open(out_json, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh)
+        return 0
+
+    hit = len(need_exec & covered)
+    total = len(need_exec)
     percent = int((hit * 100) / total) if total else 100
     passed = percent >= threshold
-    print(f"coverage-changed: {hit}/{total} changed lines covered ({percent}%), threshold {threshold}%")
+    skipped = len(need) - total
+    print(
+        f"coverage-changed: {hit}/{total} executable changed lines covered ({percent}%), "
+        f"threshold {threshold}% (skipped {skipped} non-executable)"
+    )
     payload = {
         "changedLines": total,
         "covered": hit,
         "percent": percent,
         "threshold": threshold,
         "passed": passed,
+        "skippedNonExecutable": skipped,
     }
     if out_json:
         with open(out_json, "w", encoding="utf-8") as fh:
