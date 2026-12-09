@@ -108,7 +108,8 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
                 money(parseBudget(command.requestedBudget())),
                 DEPARTMENTS.get(command.departmentCode()),
                 ownerId,
-                goals);
+                goals,
+                null);
         projects.put(snapshot.id(), snapshot);
         return snapshot;
     }
@@ -197,7 +198,8 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
                 current.requestedBudget(),
                 current.department(),
                 current.ownerId(),
-                current.goals());
+                current.goals(),
+                null);
         projects.put(id, updated);
         return updated;
     }
@@ -294,7 +296,8 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
                 "1200000.0000",
                 IT,
                 OWNER_ID,
-                List.of(new GoalContributionCard(ALIGN, 5), new GoalContributionCard(VALUE, 3)));
+                List.of(new GoalContributionCard(ALIGN, 5), new GoalContributionCard(VALUE, 3)),
+                null);
     }
 
     private static ProjectSnapshot ledger() {
@@ -307,6 +310,7 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
                 "900000.0000",
                 FIN,
                 OWNER_ID,
-                List.of(new GoalContributionCard(RISK, 2), new GoalContributionCard(VALUE, 4)));
+                List.of(new GoalContributionCard(RISK, 2), new GoalContributionCard(VALUE, 4)),
+                null);
     }
 }

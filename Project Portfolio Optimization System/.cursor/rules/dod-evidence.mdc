@@ -9,9 +9,9 @@ alwaysApply: true
 
 ## Порядок (срыв на шаге = стоп)
 
-`repro (тест|curl) → unit → integration → up stack → CLI verify (ответ+логи+DB/Redis) → [если UI] browser → только потом PR`
+`repro (тест|curl) → unit → integration → локальный процесс сервиса → CLI verify (ответ+логи+DB/Redis) → [если UI] browser → только потом PR`
 
-Без локально зелёных unit+integration стенд под задачу не поднимать/не «докапывать».
+Без локально зелёных unit+integration сервис под задачу не поднимать. Образы не собирать. Java-сервис — `mvn spring-boot:run`, не контейнер.
 
 ## Что считать доказательством
 

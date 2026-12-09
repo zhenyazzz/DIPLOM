@@ -38,6 +38,9 @@ public class ProjectEntity extends BaseEntity {
     @Column(nullable = false, length = 40)
     private String status;
 
+    @Column(name = "status_reason")
+    private String statusReason;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "department_id", nullable = false)
     private DepartmentEntity department;

@@ -112,6 +112,6 @@ class ProjectCommandControllerTest {
 
     private static ProjectCardResponse card(UUID ownerId) {
         return new ProjectCardResponse(
-                PROJECT_ID, "P-1", "Title", "Desc", "DRAFT", BigDecimal.TEN, null, ownerId, List.of());
+                PROJECT_ID, "P-1", "Title", "Desc", "DRAFT", BigDecimal.TEN, null, ownerId, List.of(), null);
     }
 }
