@@ -12,4 +12,5 @@ public record ProjectSnapshot(
         String requestedBudget,
         DepartmentCard department,
         UUID ownerId,
-        List<GoalContributionCard> goals) {}
+        List<GoalContributionCard> goals,
+        String statusReason) {}

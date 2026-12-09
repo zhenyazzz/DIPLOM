@@ -12,4 +12,5 @@ public record ProjectCard(
         String requestedBudget,
         DepartmentCard department,
         List<GoalContributionCard> goals,
-        ParticipantCard initiator) {}
+        ParticipantCard initiator,
+        String statusReason) {}

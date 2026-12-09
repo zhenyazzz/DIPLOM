@@ -115,6 +115,7 @@ type ProjectCard {
     title: String!
     description: String
     status: ProjectStatus!
+    statusReason: String
     requestedBudget: String!
     department: Department!
     goals: [GoalContribution!]!

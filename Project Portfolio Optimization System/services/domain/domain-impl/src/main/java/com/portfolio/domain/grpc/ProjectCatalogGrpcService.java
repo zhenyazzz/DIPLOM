@@ -155,6 +155,7 @@ public class ProjectCatalogGrpcService extends ProjectCatalogServiceGrpc.Project
                 .setStatus(card.status())
                 .setRequestedBudget(card.requestedBudget().toPlainString())
                 .setOwnerId(card.ownerId().toString())
+                .setStatusReason(card.statusReason() == null ? "" : card.statusReason())
                 .setDepartment(Department.newBuilder()
                         .setId(card.department().id().toString())
                         .setCode(card.department().code())

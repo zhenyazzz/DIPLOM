@@ -66,6 +66,7 @@ message ProjectView {
   Department department = 7;
   string owner_id = 8;
   repeated ProjectGoal goals = 9;
+  string status_reason = 10;
 }
 
 message Department {

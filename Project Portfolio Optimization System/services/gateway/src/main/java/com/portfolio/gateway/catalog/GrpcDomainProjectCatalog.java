@@ -193,7 +193,8 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
                                 new StrategicGoalCard(
                                         UUID.fromString(goal.getGoalId()), goal.getGoalCode(), goal.getGoalName()),
                                 goal.getLevel()))
-                        .toList());
+                        .toList(),
+                view.getStatusReason().isBlank() ? null : view.getStatusReason());
     }
 
     private static String text(String value) {

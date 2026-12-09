@@ -59,7 +59,8 @@ public class PortfolioQueryService {
                 snapshot.requestedBudget(),
                 snapshot.department(),
                 goals,
-                initiator);
+                initiator,
+                snapshot.statusReason());
     }
 
     private static Comparator<ProjectCard> comparator(ProjectSort sort) {

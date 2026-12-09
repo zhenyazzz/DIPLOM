@@ -13,4 +13,5 @@ public record ProjectCardResponse(
         BigDecimal requestedBudget,
         DepartmentSummaryResponse department,
         UUID ownerId,
-        List<GoalContributionResponse> goals) {}
+        List<GoalContributionResponse> goals,
+        String statusReason) {}

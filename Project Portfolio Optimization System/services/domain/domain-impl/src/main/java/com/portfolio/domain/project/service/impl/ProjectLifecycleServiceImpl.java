@@ -29,6 +29,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -84,7 +85,15 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
         project.setOwnerId(request.ownerId());
         project.setRequestedBudget(request.requestedBudget());
 
-        project = projects.save(project);
+        try {
+            project = projects.save(project);
+            projects.flush();
+        } catch (DataIntegrityViolationException ex) {
+            if (duplicateProjectCode(ex)) {
+                throw new DomainException(HttpStatus.CONFLICT, "DUPLICATE_CODE", "Project code already exists");
+            }
+            throw ex;
+        }
         UUID id = project.getId();
 
         List<ProjectGoalEntity> links = request.goals().stream()
@@ -128,14 +137,21 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
     }
 
     public ProjectCardResponse returnForRevision(UUID id, String reason) {
-        ProjectCardResponse card = transition(id, RETURN_OR_REJECT_FROM, ProjectStatuses.RETURNED_FOR_REVISION, null);
-        publish(card, PortfolioEvents.INITIATIVE_RETURNED, reason);
+        String stored = normalizeReason(reason);
+        ProjectCardResponse card = transition(
+                id,
+                RETURN_OR_REJECT_FROM,
+                ProjectStatuses.RETURNED_FOR_REVISION,
+                project -> project.setStatusReason(stored));
+        publish(card, PortfolioEvents.INITIATIVE_RETURNED, stored);
         return card;
     }
 
     public ProjectCardResponse reject(UUID id, String reason) {
-        ProjectCardResponse card = transition(id, RETURN_OR_REJECT_FROM, ProjectStatuses.REJECTED, null);
-        publish(card, PortfolioEvents.INITIATIVE_REJECTED, reason);
+        String stored = normalizeReason(reason);
+        ProjectCardResponse card = transition(
+                id, RETURN_OR_REJECT_FROM, ProjectStatuses.REJECTED, project -> project.setStatusReason(stored));
+        publish(card, PortfolioEvents.INITIATIVE_REJECTED, stored);
         return card;
     }
 
@@ -182,6 +198,7 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
         }
         String from = project.getStatus();
         project.setStatus(target);
+        project.setStatusReason(null);
         if (extra != null) {
             extra.accept(project);
         }
@@ -205,6 +222,9 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
         if (request.requestedBudget() == null || request.requestedBudget().compareTo(BigDecimal.ZERO) < 0) {
             throw badRequest("INVALID_BUDGET", "Requested budget must be greater than or equal to 0");
         }
+        if (request.requestedBudget().stripTrailingZeros().scale() > 4) {
+            throw badRequest("INVALID_BUDGET", "Requested budget must have at most 4 decimal places");
+        }
         if (request.departmentId() == null) {
             throw badRequest("UNKNOWN_DEPARTMENT", "Department is required");
         }
@@ -226,6 +246,25 @@ public class ProjectLifecycleServiceImpl implements ProjectLifecycleService {
             throw badRequest(code, message);
         }
         return value.trim();
+    }
+
+    private static String normalizeReason(String reason) {
+        if (reason == null || reason.isBlank()) {
+            return null;
+        }
+        return reason.trim();
+    }
+
+    private static boolean duplicateProjectCode(DataIntegrityViolationException ex) {
+        Throwable current = ex;
+        while (current != null) {
+            String message = current.getMessage();
+            if (message != null && message.contains("uk_projects_code")) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     private static DomainException badRequest(String code, String message) {

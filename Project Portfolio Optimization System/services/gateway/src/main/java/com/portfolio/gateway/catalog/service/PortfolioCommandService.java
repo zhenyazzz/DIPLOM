@@ -105,7 +105,8 @@ public class PortfolioCommandService {
                 snapshot.requestedBudget(),
                 snapshot.department(),
                 goals,
-                initiator);
+                initiator,
+                snapshot.statusReason());
     }
 
     private static UUID parseId(String rawId) {

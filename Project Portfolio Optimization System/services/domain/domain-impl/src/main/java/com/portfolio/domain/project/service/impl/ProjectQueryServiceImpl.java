@@ -223,6 +223,7 @@ public class ProjectQueryServiceImpl implements ProjectQueryService {
                 project.getRequestedBudget(),
                 new DepartmentSummaryResponse(department.getId(), department.getCode(), department.getName()),
                 project.getOwnerId(),
-                contributions);
+                contributions,
+                project.getStatusReason());
     }
 }

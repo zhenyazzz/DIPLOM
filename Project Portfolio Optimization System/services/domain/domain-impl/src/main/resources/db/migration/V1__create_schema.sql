@@ -62,6 +62,7 @@ CREATE TABLE domain.projects (
     description       TEXT,
     business_case     TEXT,
     status            VARCHAR(40)   NOT NULL DEFAULT 'DRAFT',
+    status_reason     TEXT,
     department_id     UUID          NOT NULL,
     owner_id          UUID          NOT NULL,
     manager_id        UUID,

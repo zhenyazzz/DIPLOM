@@ -278,6 +278,7 @@ class ProjectLifecycleServiceTest {
                 new BigDecimal("1200000.0000"),
                 new DepartmentSummaryResponse(DEPARTMENT_ID, "IT", "Информационные технологии"),
                 OWNER_ID,
-                List.of());
+                List.of(),
+                null);
     }
 }
