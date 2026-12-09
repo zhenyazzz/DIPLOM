@@ -245,6 +245,11 @@ ensure_stand() {
     return
   fi
   if (( SKIP_STAND == 1 )); then
+    if (( SKIP_SMOKE == 1 && SKIP_E2E == 1 )); then
+      echo "stand skipped (--skip-stand with smoke/e2e disabled)"
+      record "stand" 1 "skipped"
+      return
+    fi
     echo "stand required but --skip-stand set" >&2
     record "stand" 0 "missing stand"
     return
@@ -308,14 +313,23 @@ for m in "${MODULES[@]}"; do
   case "${m}" in
     libs/*|services/*) run_maven_module "${m}" ;;
     frontend) run_frontend_unit ;;
-    e2e|postman) NEED_STAND=1 ;;
+    e2e|postman)
+      if (( UNIT_ONLY == 0 )); then
+        NEED_STAND=1
+      fi
+      ;;
   esac
 done
 
 if (( NEED_STAND == 1 )); then
-  ensure_stand
-  run_smoke_api
-  run_e2e
+  if (( UNIT_ONLY == 1 )); then
+    echo "stand skipped (--unit-only)"
+    record "stand" 1 "skipped"
+  else
+    ensure_stand
+    run_smoke_api
+    run_e2e
+  fi
 fi
 
 if (( RUN_COVERAGE == 1 )); then
