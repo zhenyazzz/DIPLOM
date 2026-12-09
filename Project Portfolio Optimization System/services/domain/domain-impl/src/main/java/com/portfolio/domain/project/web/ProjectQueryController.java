@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -18,6 +19,7 @@ public class ProjectQueryController implements ProjectQueryApi {
     private final ProjectQueryService projects;
 
     @Override
+    @PreAuthorize("hasAnyRole('INITIATOR','EXPERT_ANALYST','DECISION_MAKER','ADMIN')")
     public List<ProjectCardResponse> list(
             String status,
             List<String> statuses,
@@ -33,6 +35,7 @@ public class ProjectQueryController implements ProjectQueryApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('INITIATOR','EXPERT_ANALYST','DECISION_MAKER','ADMIN')")
     public ProjectRegistryStatsResponse stats(
             String status,
             List<String> statuses,
@@ -46,6 +49,7 @@ public class ProjectQueryController implements ProjectQueryApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('INITIATOR','EXPERT_ANALYST','DECISION_MAKER','ADMIN')")
     public ProjectCardResponse get(UUID id) {
         return projects.get(id);
     }

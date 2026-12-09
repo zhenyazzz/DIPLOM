@@ -67,6 +67,12 @@
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
         </dependency>
+        <!-- minio 8.6+ pulls okhttp 5, whose Maven POM is a thin wrapper; classes live in okhttp-jvm. -->
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp-jvm</artifactId>
+            <version>5.1.0</version>
+        </dependency>
 
         <dependency>
             <groupId>org.flywaydb</groupId>

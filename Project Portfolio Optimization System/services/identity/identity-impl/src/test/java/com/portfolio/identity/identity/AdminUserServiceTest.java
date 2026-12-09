@@ -11,6 +11,7 @@ import com.portfolio.identity.api.identity.ChangeRoleRequest;
 import com.portfolio.identity.api.identity.SetBlockedRequest;
 import com.portfolio.identity.api.identity.UserResponse;
 import com.portfolio.identity.api.identity.UserRole;
+import com.portfolio.identity.auth.AccessSessionService;
 import com.portfolio.identity.auth.RefreshSessionService;
 import com.portfolio.identity.shared.ApiException;
 import java.util.Optional;
@@ -39,6 +40,9 @@ class AdminUserServiceTest {
     RefreshSessionService refreshSessionService;
 
     @Mock
+    AccessSessionService accessSessionService;
+
+    @Mock
     PasswordEncoder passwordEncoder;
 
     AdminUserService adminUserService;
@@ -46,7 +50,12 @@ class AdminUserServiceTest {
     @BeforeEach
     void setUp() {
         adminUserService = new AdminUserService(
-                userRepository, roleRepository, userMapper, refreshSessionService, passwordEncoder);
+                userRepository,
+                roleRepository,
+                userMapper,
+                refreshSessionService,
+                accessSessionService,
+                passwordEncoder);
     }
 
     @Test
@@ -68,6 +77,7 @@ class AdminUserServiceTest {
 
         assertThat(lastAdmin.hasRole(UserRole.ADMIN)).isTrue();
         verify(userMapper, never()).toResponse(any());
+        verify(accessSessionService, never()).revokeAllForUser(any());
     }
 
     @Test
@@ -88,6 +98,7 @@ class AdminUserServiceTest {
 
         assertThat(lastAdmin.isBlocked()).isFalse();
         verify(refreshSessionService, never()).revokeAllForUser(any());
+        verify(accessSessionService, never()).revokeAllForUser(any());
     }
 
     @Test
@@ -105,6 +116,7 @@ class AdminUserServiceTest {
         assertThat(result.blocked()).isTrue();
         assertThat(initiator.isBlocked()).isTrue();
         verify(refreshSessionService).revokeAllForUser(userId);
+        verify(accessSessionService).revokeAllForUser(userId);
         verify(userRepository, never()).countActiveUsersWithRole(any());
     }
 
@@ -127,6 +139,8 @@ class AdminUserServiceTest {
 
         assertThat(result.role()).isEqualTo(UserRole.INITIATOR);
         assertThat(admin.hasRole(UserRole.INITIATOR)).isTrue();
+        verify(refreshSessionService).revokeAllForUser(adminId);
+        verify(accessSessionService).revokeAllForUser(adminId);
     }
 
     private static UserEntity userWithRole(UUID id, String email, String name, UserRole roleCode) {

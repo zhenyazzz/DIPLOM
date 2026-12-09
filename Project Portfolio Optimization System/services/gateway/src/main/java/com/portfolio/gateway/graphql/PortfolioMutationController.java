@@ -1,10 +1,12 @@
 package com.portfolio.gateway.graphql;
 
+import com.portfolio.common.security.jwt.AccessTokenClaims;
 import com.portfolio.gateway.catalog.command.RegisterInitiativeCommand;
 import com.portfolio.gateway.catalog.model.ProjectCard;
 import com.portfolio.gateway.catalog.service.PortfolioCommandService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.ContextValue;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.stereotype.Controller;
 
@@ -15,13 +17,16 @@ public class PortfolioMutationController {
     private final PortfolioCommandService commands;
 
     @MutationMapping
-    public ProjectCard registerInitiative(@Argument RegisterInitiativeCommand input) {
-        return commands.registerInitiative(input);
+    public ProjectCard registerInitiative(
+            @Argument RegisterInitiativeCommand input,
+            @ContextValue(name = "accessTokenClaims") AccessTokenClaims accessTokenClaims) {
+        return commands.registerInitiative(input, requireClaims(accessTokenClaims));
     }
 
     @MutationMapping
-    public ProjectCard submitInitiative(@Argument String id) {
-        return commands.submitInitiative(id);
+    public ProjectCard submitInitiative(
+            @Argument String id, @ContextValue(name = "accessTokenClaims") AccessTokenClaims accessTokenClaims) {
+        return commands.submitInitiative(id, requireClaims(accessTokenClaims));
     }
 
     @MutationMapping
@@ -57,5 +62,12 @@ public class PortfolioMutationController {
     @MutationMapping
     public ProjectCard unarchiveInitiative(@Argument String id) {
         return commands.unarchiveInitiative(id);
+    }
+
+    private static AccessTokenClaims requireClaims(AccessTokenClaims claims) {
+        if (claims == null || claims.subject() == null) {
+            throw GraphqlSecurityException.unauthorized("Authentication required");
+        }
+        return claims;
     }
 }

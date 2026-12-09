@@ -1,4 +1,4 @@
-package com.portfolio.gateway.grpc;
+package com.portfolio.gateway.catalog;
 
 import com.portfolio.contracts.domain.GoalContribution;
 import com.portfolio.contracts.domain.ProjectCatalogServiceGrpc;

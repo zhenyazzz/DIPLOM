@@ -2,6 +2,7 @@ package com.portfolio.identity.identity;
 
 import com.portfolio.identity.api.identity.UpdateProfileRequest;
 import com.portfolio.identity.api.identity.UserResponse;
+import com.portfolio.identity.auth.AccessSessionService;
 import com.portfolio.identity.auth.RefreshSessionService;
 import com.portfolio.identity.shared.ApiException;
 import java.util.UUID;
@@ -21,6 +22,7 @@ public class UserQueryService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final RefreshSessionService refreshSessionService;
+    private final AccessSessionService accessSessionService;
 
     @Transactional(readOnly = true)
     public UserResponse me() {
@@ -37,6 +39,7 @@ public class UserQueryService {
         }
         if (passwordChanged) {
             refreshSessionService.revokeAllForUser(user.getId());
+            accessSessionService.revokeAllForUser(user.getId());
         }
         return userMapper.toResponse(user);
     }

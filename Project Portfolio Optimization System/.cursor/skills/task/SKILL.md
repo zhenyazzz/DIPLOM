@@ -19,14 +19,14 @@ Factory tooling (scripts, postman, e2e) lives in `factory/`. Skills stay in `.cu
 - Full stack **running** at session start is expected and good. The forbidden thing is **parallel rebuild of everything**, not having apps up.
 - Do not edit `.github/` unless the task explicitly requires it and CODEOWNERS review is expected.
 - Markdown: only `AGENTS.md`, `.cursor/rules/*.mdc`, `.cursor/skills/**/SKILL.md`.
-- **Do NOT run Semgrep / gitleaks / Trivy / Sonar / heavy coverage analysis locally.** Those are CI-only.
+- **Do NOT run Semgrep / gitleaks / Trivy / heavy coverage analysis locally.** Those are CI-only.
 
 ## Local vs CI
 
 | Where | What runs |
 |-------|-----------|
 | **Local agent loop** | Unit tests → integration tests → app checks against the running stand (API smoke / Postman) → if UI-visible: Playwright or browser poke + logs |
-| **CI only** | Semgrep, gitleaks, Trivy, Sonar (when connected), coverage gates, tests-not-weakened, heavy lint/formatters |
+| **CI only** | Semgrep, gitleaks, Trivy, coverage gates, tests-not-weakened, heavy lint/formatters |
 
 Default `factory/scripts/test-task.sh` = tests (+ optional stand smoke/e2e). Coverage gate is opt-in (`--coverage`); CI passes it.
 
@@ -49,15 +49,17 @@ Default `factory/scripts/test-task.sh` = tests (+ optional stand smoke/e2e). Cov
 4. **Developer** — Implement until AC are met. After code changes:
    - Rebuild **changed services only**: `factory/scripts/stand-build.sh <changed…>` (serial) + `factory/scripts/stand-up.sh --services <changed…> --no-build`
    - or `factory/scripts/stand-up.sh --rebuild-changed`
-5. **Gate loop** (max **5**) — local path only:
+5. **Gate loop** (max **5**) — local path only, **DoD order**:
+   - `repro → unit → integration` must be green **before** stand verify for the task.
    - Run `factory/scripts/test-task.sh` (or `.ps1`): unit/IT of affected modules; with stand up, API smoke / Postman; Playwright when UI-relevant.
    - Prefer stand already up; use `--unit-only` only for pure unit scope. Do **not** pass `--coverage` locally unless the user asks.
    - On red: read `factory/reports/test-task.json`, fix, re-run.
-   - If change is UI-visible: exploratory browser/Playwright against AC + check app logs → new **task** autotests for findings.
+   - **Stand proof (required for done):** CLI curl/httpie/newman → response; then side effects in **logs + DB/Redis**. Save raw samples under `factory/e2e/evidence/<task-or-pr>/`.
+   - If change is UI-visible: browser/Playwright against AC + Network status + screenshots in evidence; CLI login alone does **not** count as UI proof.
    - After 5 failures: stop and report what is red and why.
-6. **PR** — Branch from `main`, commit (when asked), open PR with matrix «criterion → test».
-7. **CI red** — Wait for PR CI (scanners + coverage + tests-not-weakened). Fix scoped issues on the PR branch; still do not run scanners locally.
-8. **Review subagent** — Diff-only review; address findings; re-run `test-task` (local tests/stand only).
+6. **PR** — Only after DoD evidence exists. Branch from `main` (or agreed base), commit (when asked), open PR with **`## DoD evidence`** (Local cmd+result, Stand CLI table with side effects, UI table if applicable, honest **Not verified**). Visuals/links to evidence files — not prose. Also matrix «criterion → test».
+7. **CI red** — Wait for PR CI (scanners + coverage + tests-not-weakened). Fix scoped issues on the PR branch; still do not run scanners locally. CI green without DoD evidence blocks A–C still = not done.
+8. **Review subagent** — Diff-only review; address findings; re-run `test-task` (local tests/stand only); refresh evidence if behavior changed.
 
 ## Commands cheat-sheet
 
@@ -83,3 +85,10 @@ factory/scripts/stand-down.sh
 ## Report
 
 Always treat `factory/reports/test-task.json` as the machine-readable gate. Do not claim done while `passed` is false.
+
+## DoD evidence (required in PR body)
+
+See always-applied rule `.cursor/rules/dod-evidence.mdc`.
+GitHub form: `.github/pull_request_template.md` (Summary + AC→tests + DoD evidence + Not verified + evidence path).
+Fill that template; do not invent alternate PR layouts.
+Evidence path: `factory/e2e/evidence/<pr-or-task>/`. No PR / no «done» without A+B (+C if UI).

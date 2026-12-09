@@ -66,6 +66,16 @@ public class IdentityGrpcService extends IdentityServiceGrpc.IdentityServiceImpl
             responseObserver.onError(Status.UNAUTHENTICATED.withDescription("SESSION_INACTIVE").asRuntimeException());
             return;
         }
+        UserEntity user = users.findById(session.userId()).orElse(null);
+        if (user == null || user.isBlocked()) {
+            responseObserver.onError(Status.UNAUTHENTICATED.withDescription("USER_BLOCKED").asRuntimeException());
+            return;
+        }
+        String currentRole = user.getRole() == null ? null : user.getRole().getCode();
+        if (currentRole == null || !currentRole.equals(session.role())) {
+            responseObserver.onError(Status.UNAUTHENTICATED.withDescription("ROLE_STALE").asRuntimeException());
+            return;
+        }
         responseObserver.onNext(ActiveSession.newBuilder()
                 .setJti(claims.jti())
                 .setUserId(session.userId().toString())

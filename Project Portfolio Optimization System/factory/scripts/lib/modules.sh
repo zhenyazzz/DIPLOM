@@ -16,21 +16,26 @@ MAVEN_MODULE_ORDER=(
 
 changed_paths_from_diff() {
   local base="$1"
-  local root factory rel
+  local root project_name
   root="$(git_root)"
-  factory="$(factory_root)"
-  rel="${factory#"${root}"/}"
-  rel="${rel#/}"
+  project_name="$(basename "$(project_root)")"
 
   local file path
   while IFS= read -r file; do
     [[ -z "${file}" ]] && continue
-    path="${file}"
-    if [[ -n "${rel}" && "${path}" == "${rel}/"* ]]; then
-      path="${path#"${rel}/"}"
+    path="${file//\\//}"
+    if [[ -n "${project_name}" && "${path}" == "${project_name}/"* ]]; then
+      path="${path#"${project_name}/"}"
     fi
     printf '%s\n' "${path}"
-  done < <(git -C "${root}" diff --name-only "${base}...HEAD" 2>/dev/null || git -C "${root}" diff --name-only "${base}")
+  done < <(
+    {
+      git -C "${root}" diff --name-only "${base}...HEAD" 2>/dev/null || true
+      git -C "${root}" diff --name-only "${base}" 2>/dev/null || true
+      git -C "${root}" diff --name-only --cached 2>/dev/null || true
+      git -C "${root}" ls-files --others --exclude-standard 2>/dev/null || true
+    } | awk 'NF && !seen[$0]++'
+  )
 }
 
 map_paths_to_modules() {
