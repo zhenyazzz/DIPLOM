@@ -7,11 +7,11 @@
 - **Комментарии в коде** — полный запрет (см. ниже).
 - **Java `var`** — запрещён.
 - **Тесты**: не удалять, не комментировать, не `@Disabled` / `skip` ради зелёного CI; не снижать порог покрытия изменённых строк ниже 70% (порог проверяет CI).
-- **Сканеры локально запрещены**: не запускать Semgrep / gitleaks / Trivy / тяжёлый coverage gate локально. После кода: rebuild только изменённых сервисов → `factory/scripts/test-task.sh` (unit/IT + smoke/e2e по стенду) → при UI — Playwright/браузер + логи. Coverage (`--coverage`) и сканеры — только CI на PR.
+- **Сканеры локально запрещены**: не запускать Semgrep / gitleaks / Trivy / тяжёлый coverage gate локально. После кода: `mvn` только по изменённому модулю (unit + IT). Coverage (`--coverage`) и сканеры — только CI на PR.
 - **DoD = evidence > diff** (`.cursor/rules/dod-evidence.mdc`): без локальных unit+integration, CLI-проверки на стенде (ответ + логи + DB/Redis) и UI-доказательства (если трогали фронт) задачу не закрывать и PR не открывать. Зелёный CI без этих артефактов = не сдано.
 - **Git**: не делать `push` в `main`/`master`; изменения только через PR.
 - **`.github/`**: не править workflows / CODEOWNERS / scanner configs без явного запроса и ревью (CODEOWNERS).
-- **Docker**: полный стек **up** в начале сессии — норма (`factory/scripts/stand-up.sh`, `--no-build`). Запрещено — параллельно **пересобирать** все 7 Java-сервисов. После задачи — serial / changed-only (`factory/scripts/stand-build.sh <svc>`, `--rebuild-changed`). Bootstrap образов один раз: `factory/scripts/stand-build.sh --all`.
+- **Сервисы локально, не в Docker.** Java-сервисы (identity, domain, gateway, calc, finance, fts, notify) агент запускает процессом `mvn -pl <module> spring-boot:run` на JDK 25. `stand-build.sh`, `--rebuild-changed` и пересборку образов не вызывать. Postgres, Redis и Kafka можно оставить уже запущенными контейнерами. Проверка задачи: unit + IT затронутого модуля и curl в локальный процесс. Бюджет на такую задачу — около 10 минут, не час на образы.
 
 Фабрика (стенд, тесты, smoke): всё в `factory/`. Скилл `/task`: `.cursor/skills/task/SKILL.md`.
 
