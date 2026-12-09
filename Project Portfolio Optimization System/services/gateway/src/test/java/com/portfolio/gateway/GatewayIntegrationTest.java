@@ -2,6 +2,10 @@ package com.portfolio.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+
+import com.portfolio.gateway.security.IdentitySessionClient;
 import com.portfolio.gateway.support.TestJwt;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -31,6 +35,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -50,6 +55,9 @@ class GatewayIntegrationTest {
     @LocalServerPort
     int port;
 
+    @MockitoBean
+    IdentitySessionClient identitySessionClient;
+
     @DynamicPropertySource
     static void upstreamRoutes(DynamicPropertyRegistry registry) {
         String upstream = "http://localhost:" + CORE.getAddress().getPort();
@@ -62,6 +70,7 @@ class GatewayIntegrationTest {
     @BeforeEach
     void resetCore() {
         LAST.set(null);
+        when(identitySessionClient.isSessionActive(anyString())).thenReturn(true);
     }
 
     @AfterAll

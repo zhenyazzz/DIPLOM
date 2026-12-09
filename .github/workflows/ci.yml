@@ -1,10 +1,10 @@
 name: ci
 
 on:
+  # Any PR base (incl. feat/factory-setup) — previously only main/master, so factory PRs had no Actions.
   pull_request:
-    branches: [main, master]
   push:
-    branches: [main, master]
+    branches: [main, master, feat/factory-setup, dev]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -19,6 +19,7 @@ env:
 
 jobs:
   lint-build:
+    name: "gate: lint + build"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,6 +73,7 @@ jobs:
           done
 
   test-task:
+    name: "gate: tests + coverage"
     runs-on: ubuntu-latest
     needs: lint-build
     defaults:
@@ -95,15 +97,32 @@ jobs:
       - name: Resolve base and run test-task (unit-only if no app stand secrets)
         run: |
           set -euo pipefail
-          git fetch --no-tags origin main || git fetch --no-tags origin master || true
+          git fetch --no-tags origin "${{ github.base_ref || 'main' }}" || git fetch --no-tags origin main || git fetch --no-tags origin master || true
           BASE="${{ github.event.pull_request.base.sha }}"
           if [[ -z "${BASE}" ]]; then
-            BASE="$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD origin/master 2>/dev/null || echo HEAD~1)"
+            BASE="$(git merge-base HEAD origin/${{ github.base_ref || 'main' }} 2>/dev/null || git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD origin/master 2>/dev/null || echo HEAD~1)"
           fi
           chmod +x factory/scripts/*.sh factory/scripts/lib/*.sh || true
           # CI: unit/IT of affected modules + changed-line coverage gate.
           # Scanners (Semgrep/gitleaks/Trivy) run in the scanners job. Local agent loop skips both.
           bash factory/scripts/test-task.sh --base "${BASE}" --unit-only --coverage
+
+      - name: Publish gate summary
+        if: always()
+        run: |
+          set -euo pipefail
+          REPORT="${{ env.PPO }}/factory/reports/test-task-latest.json"
+          {
+            echo "## Quality gates — tests + coverage"
+            echo ""
+            if [[ -f "${REPORT}" ]]; then
+              echo '```json'
+              cat "${REPORT}"
+              echo '```'
+            else
+              echo "_Report file missing (job may have failed before write)._"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Coverage gate artifact
         if: always()
@@ -116,6 +135,7 @@ jobs:
           if-no-files-found: warn
 
   tests-not-weakened:
+    name: "gate: tests not weakened"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -129,12 +149,13 @@ jobs:
           chmod +x factory/scripts/check-tests-not-weakened.sh
           BASE="${{ github.event.pull_request.base.sha }}"
           if [[ -z "${BASE}" ]]; then
-            BASE="origin/main"
-            git fetch --no-tags origin main || true
+            BASE="origin/${{ github.base_ref || 'main' }}"
+            git fetch --no-tags origin "${{ github.base_ref || 'main' }}" || git fetch --no-tags origin main || true
           fi
           bash factory/scripts/check-tests-not-weakened.sh "${BASE}"
 
   scanners:
+    name: "gate: scanners"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -152,10 +173,43 @@ jobs:
             semgrep scan --config p/ci --error --metrics=off "/src/${PPO}"
 
       - name: Trivy filesystem
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: ${{ env.PPO }}
           severity: CRITICAL,HIGH
           exit-code: "1"
           ignore-unfixed: true
+
+  quality-gates:
+    name: "quality-gates"
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [lint-build, test-task, tests-not-weakened, scanners]
+    steps:
+      - name: Aggregate gates
+        run: |
+          set -euo pipefail
+          declare -A RESULTS=(
+            ["lint + build"]="${{ needs.lint-build.result }}"
+            ["tests + coverage"]="${{ needs.test-task.result }}"
+            ["tests not weakened"]="${{ needs.tests-not-weakened.result }}"
+            ["scanners"]="${{ needs.scanners.result }}"
+          )
+          {
+            echo "## Quality gates"
+            echo ""
+            echo "| Gate | Result |"
+            echo "|------|--------|"
+            fail=0
+            for name in "lint + build" "tests + coverage" "tests not weakened" "scanners"; do
+              r="${RESULTS[$name]}"
+              icon="❌"
+              [[ "$r" == "success" ]] && icon="✅"
+              echo "| ${name} | ${icon} \`${r}\` |"
+              if [[ "$r" != "success" ]]; then
+                fail=1
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "${fail}"

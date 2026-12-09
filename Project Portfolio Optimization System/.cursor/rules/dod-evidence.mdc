@@ -1,0 +1,37 @@
+---
+description: Definition of Done — evidence > diff; no PR without proof artifacts
+alwaysApply: true
+---
+
+# DoD: evidence > diff
+
+Код без цепочки доказательства — черновик. Задачу не закрывать и PR не открывать, пока нет артефактов по слоям ниже. Зелёный CI без B/C = не сдано.
+
+## Порядок (срыв на шаге = стоп)
+
+`repro (тест|curl) → unit → integration → up stack → CLI verify (ответ+логи+DB/Redis) → [если UI] browser → только потом PR`
+
+Без локально зелёных unit+integration стенд под задачу не поднимать/не «докапывать».
+
+## Что считать доказательством
+
+| Слой | Как |
+|------|-----|
+| API / auth / backend | CLI: curl / httpie / newman (Postman). Не «рассказ». |
+| Побочные эффекты | лог сервиса + строка/поле в БД + Redis (сессия жива/мертва) |
+| UI / пользовательский флоу | только фронт: клик → экран → Network. `CLI login ≠ проверил фронт` |
+
+## PR: форма из `.github/pull_request_template.md` (обязательна)
+
+Не писать «эссе» и mermaid вместо доказательств. Заполнить шаблон GitHub:
+
+1. **Summary** — 1–3 пункта, что и зачем.
+2. **Acceptance criteria → tests** — матрица критерий → тест.
+3. **DoD evidence**
+   - **A. Local** — команда + итог (unit + integration), не «должно пройти».
+   - **B. Stand (CLI)** — Step | Command | Expected | Actual | Side effect (log/DB/Redis).
+   - **C. UI** — только если трогали UI: Step | Action | Expected | Proof (screenshot/video + Network 401/200).
+   - **Not verified** — честный список пробелов; иначе врать нельзя.
+4. **Evidence files** — путь `factory/e2e/evidence/<pr-or-task>/`.
+
+В PR — ссылки/встройки на артефакты, не пересказ.

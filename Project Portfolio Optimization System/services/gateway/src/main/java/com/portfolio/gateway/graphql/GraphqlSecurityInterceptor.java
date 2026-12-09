@@ -10,13 +10,20 @@ import graphql.GraphQLError;
 import graphql.GraphqlErrorBuilder;
 import graphql.language.Document;
 import graphql.language.Field;
+import graphql.language.FragmentDefinition;
+import graphql.language.FragmentSpread;
+import graphql.language.InlineFragment;
 import graphql.language.OperationDefinition;
 import graphql.language.Selection;
+import graphql.language.SelectionSet;
 import graphql.parser.InvalidSyntaxException;
 import graphql.parser.Parser;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.graphql.execution.ErrorType;
 import org.springframework.graphql.server.WebGraphQlInterceptor;
@@ -26,7 +33,6 @@ import org.springframework.graphql.support.DefaultExecutionGraphQlResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
-
 
 @Component
 @RequiredArgsConstructor
@@ -41,7 +47,6 @@ public class GraphqlSecurityInterceptor implements WebGraphQlInterceptor {
         try {
             rootFields = rootFields(request);
         } catch (InvalidSyntaxException | IllegalArgumentException ex) {
-
             return Mono.just(errorResponse(
                     request,
                     "BAD_REQUEST",
@@ -84,9 +89,11 @@ public class GraphqlSecurityInterceptor implements WebGraphQlInterceptor {
         }
 
         request.configureExecutionInput((executionInput, builder) -> builder
-                .graphQLContext(Map.of(
-                        AccessTokenClaims.class, claims,
-                        "accessToken", rawToken))
+                .graphQLContext(context -> {
+                    context.put(AccessTokenClaims.class, claims);
+                    context.put("accessTokenClaims", claims);
+                    context.put("accessToken", rawToken);
+                })
                 .build());
         return chain.next(request);
     }
@@ -114,13 +121,40 @@ public class GraphqlSecurityInterceptor implements WebGraphQlInterceptor {
         if (operation == null || operation.getSelectionSet() == null) {
             return List.of();
         }
+        Map<String, FragmentDefinition> fragments = new HashMap<>();
+        document.getDefinitions().stream()
+                .filter(FragmentDefinition.class::isInstance)
+                .map(FragmentDefinition.class::cast)
+                .forEach(fragment -> fragments.putIfAbsent(fragment.getName(), fragment));
         List<String> fields = new ArrayList<>();
-        for (Selection<?> selection : operation.getSelectionSet().getSelections()) {
+        collectRootFields(operation.getSelectionSet(), fragments, fields, new HashSet<>());
+        return fields;
+    }
+
+    private static void collectRootFields(
+            SelectionSet selectionSet,
+            Map<String, FragmentDefinition> fragments,
+            List<String> fields,
+            Set<String> visitedFragments) {
+        if (selectionSet == null) {
+            return;
+        }
+        for (Selection<?> selection : selectionSet.getSelections()) {
             if (selection instanceof Field field) {
                 fields.add(field.getName());
+            } else if (selection instanceof InlineFragment inlineFragment) {
+                collectRootFields(inlineFragment.getSelectionSet(), fragments, fields, visitedFragments);
+            } else if (selection instanceof FragmentSpread fragmentSpread) {
+                String name = fragmentSpread.getName();
+                if (name == null || !visitedFragments.add(name)) {
+                    continue;
+                }
+                FragmentDefinition definition = fragments.get(name);
+                if (definition != null) {
+                    collectRootFields(definition.getSelectionSet(), fragments, fields, visitedFragments);
+                }
             }
         }
-        return fields;
     }
 
     private static OperationDefinition selectOperation(Document document, String operationName) {
@@ -157,7 +191,6 @@ public class GraphqlSecurityInterceptor implements WebGraphQlInterceptor {
                 .build();
         String query = request.getDocument();
         if (query == null || query.isBlank()) {
-
             query = "{ __typename }";
         }
         ExecutionInput.Builder inputBuilder = ExecutionInput.newExecutionInput().query(query);

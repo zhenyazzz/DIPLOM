@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Task-scoped local quality gate for the agent factory.
 # Default local path: affected unit/IT + optional API smoke / Playwright against the stand.
-# Coverage gate is opt-in (--coverage). Semgrep / gitleaks / Trivy / Sonar stay in CI only.
+# Coverage gate is opt-in (--coverage). Semgrep / gitleaks / Trivy stay in CI only.
 # Never rebuilds all Java services in parallel.
 set -euo pipefail
 
@@ -32,7 +32,7 @@ usage() {
 Usage: factory/scripts/test-task.sh [options]
 
   Local default = tests only (unit/IT + optional smoke/e2e against stand).
-  Coverage gate and scanners (Semgrep/gitleaks/Trivy/Sonar) belong in CI.
+  Coverage gate and scanners (Semgrep/gitleaks/Trivy) belong in CI.
 
   --base <ref>       Diff base (default: origin/main or main)
   --unit-only        Maven/frontend unit tests only; no stand/smoke/e2e
@@ -245,6 +245,11 @@ ensure_stand() {
     return
   fi
   if (( SKIP_STAND == 1 )); then
+    if (( SKIP_SMOKE == 1 && SKIP_E2E == 1 )); then
+      echo "stand skipped (--skip-stand with smoke/e2e disabled)"
+      record "stand" 1 "skipped"
+      return
+    fi
     echo "stand required but --skip-stand set" >&2
     record "stand" 0 "missing stand"
     return
@@ -308,14 +313,23 @@ for m in "${MODULES[@]}"; do
   case "${m}" in
     libs/*|services/*) run_maven_module "${m}" ;;
     frontend) run_frontend_unit ;;
-    e2e|postman) NEED_STAND=1 ;;
+    e2e|postman)
+      if (( UNIT_ONLY == 0 )); then
+        NEED_STAND=1
+      fi
+      ;;
   esac
 done
 
 if (( NEED_STAND == 1 )); then
-  ensure_stand
-  run_smoke_api
-  run_e2e
+  if (( UNIT_ONLY == 1 )); then
+    echo "stand skipped (--unit-only)"
+    record "stand" 1 "skipped"
+  else
+    ensure_stand
+    run_smoke_api
+    run_e2e
+  fi
 fi
 
 if (( RUN_COVERAGE == 1 )); then

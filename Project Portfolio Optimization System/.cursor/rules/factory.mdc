@@ -8,7 +8,7 @@ alwaysApply: true
 - Factory tooling lives in `factory/` (scripts, postman, e2e). Skills stay in `.cursor/skills/`.
 - Use task-scoped checks: `factory/scripts/test-task.sh` (not full `test-all` unless asked).
 - **Local loop only**: unit tests → IT → app checks against the running stand (API smoke / Postman) → if UI-visible, Playwright/browser + logs. Default `test-task` skips coverage; pass `--coverage` only when asked or in CI.
-- **CI only**: Semgrep, gitleaks, Trivy, Sonar (when connected), coverage gates, tests-not-weakened, heavy lint/formatters. Do **not** run scanners or heavy coverage analysis locally.
+- **CI only**: Semgrep, gitleaks, Trivy, coverage gates, tests-not-weakened, heavy lint/formatters. Do **not** run scanners or heavy coverage analysis locally.
 - Start of day: `factory/scripts/stand-up.sh` = full stack from existing images (`--no-build`).
 - Never rebuild all Java services in parallel. `COMPOSE_PARALLEL_LIMIT=1`. After a task: `factory/scripts/stand-build.sh <svc>` or `--rebuild-changed` only.
 - Do not delete, comment out, `@Disabled`, or skip tests to pass CI. Do not lower changed-line coverage below 70% (CI enforces).
@@ -16,3 +16,4 @@ alwaysApply: true
 - Do not edit `.github/` without an explicit request (CODEOWNERS).
 - Markdown exceptions only: `AGENTS.md`, `.cursor/rules/*.mdc`, `.cursor/skills/**/SKILL.md`.
 - After implementation, run the local gate and read `factory/reports/test-task.json` before claiming success; wait for CI scanners/coverage on the PR.
+- **DoD evidence** (see `dod-evidence.mdc`): green `test-task` / CI alone is not enough. PR must include Local (unit+IT cmd+result), Stand CLI (request→response→log/DB/Redis), and UI proof if the UI was touched. No PR / no «done» without those artifacts.

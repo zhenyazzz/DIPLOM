@@ -1,13 +1,16 @@
 package com.portfolio.gateway.catalog.service;
 
+import com.portfolio.common.security.jwt.AccessTokenClaims;
 import com.portfolio.gateway.catalog.command.RegisterInitiativeCommand;
 import com.portfolio.gateway.catalog.exception.InvalidProjectIdException;
+import com.portfolio.gateway.catalog.exception.ProjectNotFoundException;
 import com.portfolio.gateway.catalog.model.GoalContributionCard;
 import com.portfolio.gateway.catalog.model.ParticipantCard;
 import com.portfolio.gateway.catalog.model.ProjectCard;
 import com.portfolio.gateway.catalog.model.ProjectSnapshot;
 import com.portfolio.gateway.catalog.port.DomainProjectCatalog;
 import com.portfolio.gateway.catalog.port.ParticipantDirectory;
+import com.portfolio.gateway.graphql.GraphqlSecurityException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -21,13 +24,27 @@ public class PortfolioCommandService {
     private final DomainProjectCatalog projects;
     private final ParticipantDirectory participants;
 
-    public ProjectCard registerInitiative(RegisterInitiativeCommand input) {
-        parseId(input.ownerId());
-        return toCard(projects.register(input));
+    public ProjectCard registerInitiative(RegisterInitiativeCommand input, AccessTokenClaims claims) {
+        requireClaims(claims);
+        RegisterInitiativeCommand owned = new RegisterInitiativeCommand(
+                input.code(),
+                input.title(),
+                input.description(),
+                input.departmentCode(),
+                claims.subject().toString(),
+                input.requestedBudget(),
+                input.goals());
+        return toCard(projects.register(owned));
     }
 
-    public ProjectCard submitInitiative(String rawId) {
-        return toCard(projects.submit(parseId(rawId)));
+    public ProjectCard submitInitiative(String rawId, AccessTokenClaims claims) {
+        requireClaims(claims);
+        UUID id = parseId(rawId);
+        ProjectSnapshot snapshot = projects
+                .findById(id)
+                .orElseThrow(() -> new ProjectNotFoundException(id));
+        assertCanSubmit(snapshot, claims);
+        return toCard(projects.submit(id));
     }
 
     public ProjectCard startReview(String rawId) {
@@ -56,6 +73,22 @@ public class PortfolioCommandService {
 
     public ProjectCard unarchiveInitiative(String rawId) {
         return toCard(projects.unarchive(parseId(rawId)));
+    }
+
+    private static void assertCanSubmit(ProjectSnapshot snapshot, AccessTokenClaims claims) {
+        if ("ADMIN".equals(claims.role())) {
+            return;
+        }
+        if (snapshot.ownerId() != null && snapshot.ownerId().equals(claims.subject())) {
+            return;
+        }
+        throw GraphqlSecurityException.forbidden("Only the initiative owner or ADMIN may submit");
+    }
+
+    private static void requireClaims(AccessTokenClaims claims) {
+        if (claims == null || claims.subject() == null) {
+            throw GraphqlSecurityException.unauthorized("Authentication required");
+        }
     }
 
     private ProjectCard toCard(ProjectSnapshot snapshot) {
