@@ -88,27 +88,7 @@ Always treat `factory/reports/test-task.json` as the machine-readable gate. Do n
 
 ## DoD evidence (required in PR body)
 
-See always-applied rule `.cursor/rules/dod-evidence.mdc`. Short template:
-
-```markdown
-## DoD evidence
-
-### Local
-- unit: `<cmd>` → `<result>`
-- integration: `<cmd>` → `<result>`
-
-### Stand (CLI)
-| Step | Command | Expected | Actual | Side effect (log/DB/Redis) |
-|------|---------|----------|--------|----------------------------|
-| … | curl … | … | … | … |
-
-### UI (если было)
-| Step | Action | Expected | Proof |
-|------|--------|----------|-------|
-| … | … | … | screenshot + network |
-
-### Not verified
-- …
-```
-
+See always-applied rule `.cursor/rules/dod-evidence.mdc`.
+GitHub form: `.github/pull_request_template.md` (Summary + AC→tests + DoD evidence + Not verified + evidence path).
+Fill that template; do not invent alternate PR layouts.
 Evidence path: `factory/e2e/evidence/<pr-or-task>/`. No PR / no «done» without A+B (+C if UI).
