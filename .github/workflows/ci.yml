@@ -211,7 +211,5 @@ jobs:
                 fail=1
               fi
             done
-            echo ""
-            echo "SonarCloud is a separate check on the PR (not this workflow)."
           } >> "$GITHUB_STEP_SUMMARY"
           exit "${fail}"
