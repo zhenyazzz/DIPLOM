@@ -164,8 +164,10 @@ export function FinancePage() {
       <motion.section variants={fadeUp} className="min-w-0">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
           <div className="max-w-2xl">
-            <p className="meta mb-3">Импорт</p>
-            <h1 className="font-display text-4xl text-paper sm:text-5xl">Финансы</h1>
+            <p className="meta mb-3 text-accent">Импорт</p>
+            <h1 className="font-display text-4xl tracking-[-0.04em] text-paper sm:text-5xl">
+              Финансы
+            </h1>
             <p className="mt-2 text-[15px] leading-relaxed text-mute">
               Загрузите таблицу по проектам — система проверит файл, посчитает эффект и сохранит
               результат для оценок и отбора.
@@ -176,7 +178,7 @@ export function FinancePage() {
               <input
                 ref={fileRef}
                 type="file"
-                accept=".csv,text/csv"
+                accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 className="hidden"
                 onChange={(e) => onUpload(e.target.files?.[0] ?? null)}
               />
@@ -194,7 +196,7 @@ export function FinancePage() {
           </p>
         )}
 
-        <div className="overflow-hidden rounded-lg border border-hairline bg-panel">
+        <div className="overflow-hidden rounded-xl border border-hairline bg-panel shadow-card">
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-hairline text-mute">
               <tr>
@@ -230,7 +232,7 @@ export function FinancePage() {
           </table>
         </div>
 
-        <div className="mt-5 overflow-hidden rounded-lg border border-hairline bg-panel">
+        <div className="mt-5 overflow-hidden rounded-xl border border-hairline bg-panel shadow-card">
           <div className="border-b border-hairline px-4 py-3 text-[13px] font-medium text-mute">
             Сохранённые результаты
           </div>
@@ -254,8 +256,8 @@ export function FinancePage() {
         </div>
       </motion.section>
 
-      <motion.aside variants={fadeUp} className="rounded-xl border border-hairline bg-panel p-5 sm:p-6">
-        <p className="meta mb-3">Проверка</p>
+      <motion.aside variants={fadeUp} className="rounded-xl border border-hairline bg-panel p-5 shadow-elev sm:p-6">
+        <p className="meta mb-3 text-accent">Проверка</p>
         {!selected ? (
           <p className="text-[14px] text-mute">Выберите загрузку слева или загрузите новый файл.</p>
         ) : (

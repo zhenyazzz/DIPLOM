@@ -24,7 +24,7 @@ public class FinanceException extends RuntimeException {
         return new FinanceException(
                 HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                 "CONTENT_TYPE_NOT_ALLOWED",
-                "Import file must be text/csv, got '" + contentType + "'");
+                "Import file must be CSV or XLSX, got '" + contentType + "'");
     }
 
     public static FinanceException uploadReadFailed() {

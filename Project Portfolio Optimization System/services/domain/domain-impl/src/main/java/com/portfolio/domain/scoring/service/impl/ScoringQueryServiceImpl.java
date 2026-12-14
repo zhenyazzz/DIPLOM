@@ -39,6 +39,12 @@ public class ScoringQueryServiceImpl implements ScoringQueryService {
         return criteria.findByActiveTrueOrderByCodeAsc().stream().map(this::toCriterion).toList();
     }
 
+    public CriterionResponse getCriterion(UUID id) {
+        CriterionEntity entity = criteria.findById(id)
+                .orElseThrow(() -> ScoringExceptions.notFound("Criterion not found"));
+        return toCriterion(entity);
+    }
+
     public List<ScoringModelResponse> listModels() {
         return models.findAllByOrderByCodeAscVersionNoAsc().stream().map(this::toModel).toList();
     }
@@ -103,6 +109,7 @@ public class ScoringQueryServiceImpl implements ScoringQueryService {
                     criterion == null ? null : criterion.getCode(),
                     criterion == null ? null : criterion.getName(),
                     criterion == null ? null : criterion.getDirection(),
+                    criterion != null && criterion.isMandatory(),
                     weight.getWeight(),
                     weight.getSortOrder(),
                     weight.getFixedMin(),

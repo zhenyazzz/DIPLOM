@@ -6,6 +6,7 @@ CREATE TABLE domain.scenarios (
     scoring_model_id       UUID          NOT NULL,
     financial_snapshot_id  UUID,
     total_budget           NUMERIC(19,4) NOT NULL,
+    max_projects           INTEGER,
     status                 VARCHAR(30)   NOT NULL DEFAULT 'DRAFT',
     created_by             UUID          NOT NULL,
     created_at             TIMESTAMPTZ   NOT NULL DEFAULT now(),
@@ -19,6 +20,8 @@ CREATE TABLE domain.scenarios (
         FOREIGN KEY (scoring_model_id) REFERENCES domain.scoring_models (id) ON DELETE RESTRICT,
     CONSTRAINT ck_scenarios_total_budget
         CHECK (total_budget >= 0),
+    CONSTRAINT ck_scenarios_max_projects
+        CHECK (max_projects IS NULL OR max_projects > 0),
     CONSTRAINT ck_scenarios_status CHECK (status IN (
         'DRAFT', 'READY_FOR_OPTIMIZATION', 'OPTIMIZING', 'OPTIMIZED',
         'IN_REVIEW', 'APPROVED', 'REJECTED', 'ARCHIVED'

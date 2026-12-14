@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: >
     Owns import sessions, snapshots and cash flows.
-    A CSV file is stored through FTS, parsed into cash flows, and published as an immutable snapshot.
+    A CSV or XLSX file is stored through FTS, parsed into cash flows, and published as an immutable snapshot.
     NPV is Σ CF_t / (1+r)^t with an explicit discount rate. Kafka events are emitted after commit.
 servers:
   - url: /
@@ -24,7 +24,7 @@ paths:
                   $ref: '#/components/schemas/ImportSession'
     post:
       operationId: createImport
-      summary: Store a CSV in FTS and parse it into an import session
+      summary: Store a CSV or XLSX file in FTS and parse it into an import session
       parameters:
         - name: budgetPeriodId
           in: query
@@ -45,8 +45,9 @@ paths:
                   type: string
                   format: binary
                   description: >
-                    UTF-8 CSV. Header project_id,period_index,amount.
-                    project_id is a domain project UUID. period_index starts at 0. amount is numeric(19,4).
+                    UTF-8 CSV, or the first sheet of an XLSX workbook.
+                    Header project_code,period_index,amount.
+                    project_code matches a domain project code. period_index starts at 0. amount is numeric(19,4).
       responses:
         '201':
           description: Session created. Status is READY_FOR_REVIEW, COMPLETED_WITH_ERRORS, or FAILED
@@ -57,7 +58,7 @@ paths:
         '400':
           description: Empty file or unreadable upload
         '415':
-          description: Content type is not text/csv
+          description: Content type is not CSV or XLSX
   /api/v1/finance/imports/{id}:
     get:
       operationId: getImport

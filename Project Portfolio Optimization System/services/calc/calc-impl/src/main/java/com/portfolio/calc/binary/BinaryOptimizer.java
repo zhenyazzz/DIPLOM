@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class BinaryOptimizer {
 
@@ -14,16 +16,23 @@ public final class BinaryOptimizer {
     private static final int MONEY_SCALE = 4;
     private static final int SCORE_SCALE = 8;
     private static final int MAX_ITEMS = 40;
+    private static final int MAX_CONSTRAINED_OPTIONAL = 20;
 
     private BinaryOptimizer() {}
 
     public static Result optimize(BigDecimal budget, List<Item> items) {
+        return optimize(budget, items, null, List.of());
+    }
+
+    public static Result optimize(BigDecimal budget, List<Item> items, Integer maxProjects, List<Link> links) {
         if (budget == null || budget.signum() < 0) {
             throw new IllegalArgumentException("Budget must be greater than or equal to 0");
         }
         if (items == null) {
             throw new IllegalArgumentException("Items are required");
         }
+        List<Link> constraints = links == null ? List.of() : List.copyOf(links);
+        boolean constrained = maxProjects != null || !constraints.isEmpty();
         List<Scaled> mandatory = new ArrayList<>();
         List<Scaled> optional = new ArrayList<>();
         for (Item item : items) {
@@ -49,13 +58,24 @@ public final class BinaryOptimizer {
         if (optional.size() > MAX_ITEMS) {
             throw new IllegalArgumentException("At most " + MAX_ITEMS + " optional items are supported");
         }
+        if (constrained && optional.size() > MAX_CONSTRAINED_OPTIONAL) {
+            throw new IllegalArgumentException(
+                    "At most " + MAX_CONSTRAINED_OPTIONAL + " optional items are supported with link or maxProjects constraints");
+        }
         long budgetUnits = scale(budget, MONEY_SCALE, "budget");
         long mandatoryCost = mandatory.stream().mapToLong(Scaled::cost).sum();
         long mandatoryScore = mandatory.stream().mapToLong(Scaled::score).sum();
-        if (mandatoryCost > budgetUnits) {
-            return new Result(INFEASIBLE, BigDecimal.ZERO.setScale(SCORE_SCALE), BigDecimal.ZERO.setScale(MONEY_SCALE), List.of());
+        Set<String> mandatoryIds = new HashSet<>();
+        mandatory.forEach(item -> mandatoryIds.add(item.id()));
+        if (mandatoryCost > budgetUnits || !feasible(mandatoryIds, maxProjects, constraints)) {
+            return infeasible();
         }
-        Selection best = select(optional, budgetUnits - mandatoryCost);
+        Selection best = constrained
+                ? exhaustive(optional, budgetUnits - mandatoryCost, mandatoryIds, maxProjects, constraints)
+                : meetInTheMiddle(optional, budgetUnits - mandatoryCost);
+        if (best == null) {
+            return infeasible();
+        }
         List<String> selected = new ArrayList<>();
         mandatory.forEach(item -> selected.add(item.id()));
         selected.addAll(best.ids());
@@ -66,7 +86,49 @@ public final class BinaryOptimizer {
                 List.copyOf(selected));
     }
 
-    private static Selection select(List<Scaled> optional, long budget) {
+    private static Result infeasible() {
+        return new Result(INFEASIBLE, BigDecimal.ZERO.setScale(SCORE_SCALE), BigDecimal.ZERO.setScale(MONEY_SCALE), List.of());
+    }
+
+    private static Selection exhaustive(
+            List<Scaled> optional,
+            long budget,
+            Set<String> mandatoryIds,
+            Integer maxProjects,
+            List<Link> links) {
+        int count = 1 << optional.size();
+        Selection best = null;
+        for (int mask = 0; mask < count; mask++) {
+            long cost = 0;
+            long score = 0;
+            List<String> ids = new ArrayList<>();
+            Set<String> selected = new HashSet<>(mandatoryIds);
+            boolean overBudget = false;
+            for (int bit = 0; bit < optional.size(); bit++) {
+                if ((mask & (1 << bit)) == 0) {
+                    continue;
+                }
+                Scaled item = optional.get(bit);
+                cost += item.cost();
+                if (cost > budget) {
+                    overBudget = true;
+                    break;
+                }
+                score += item.score();
+                ids.add(item.id());
+                selected.add(item.id());
+            }
+            if (overBudget || !feasible(selected, maxProjects, links)) {
+                continue;
+            }
+            if (best == null || score > best.score() || (score == best.score() && cost < best.cost())) {
+                best = new Selection(score, cost, ids);
+            }
+        }
+        return best;
+    }
+
+    private static Selection meetInTheMiddle(List<Scaled> optional, long budget) {
         int mid = optional.size() / 2;
         List<Scaled> leftItems = optional.subList(0, mid);
         List<Scaled> rightItems = optional.subList(mid, optional.size());
@@ -99,6 +161,26 @@ public final class BinaryOptimizer {
             }
         }
         return best;
+    }
+
+    private static boolean feasible(Set<String> selected, Integer maxProjects, List<Link> links) {
+        if (maxProjects != null && selected.size() > maxProjects) {
+            return false;
+        }
+        for (Link link : links) {
+            if (link == null || link.fromId() == null || link.toId() == null || link.type() == null) {
+                continue;
+            }
+            boolean fromSelected = selected.contains(link.fromId());
+            boolean toSelected = selected.contains(link.toId());
+            if ("DEPENDENCY".equals(link.type()) && fromSelected && !toSelected) {
+                return false;
+            }
+            if ("MUTUAL_EXCLUSION".equals(link.type()) && fromSelected && toSelected) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static Candidate bestCandidateAtOrBefore(List<Candidate> right, int index, long targetScore) {
@@ -163,6 +245,8 @@ public final class BinaryOptimizer {
     }
 
     public record Item(String id, BigDecimal score, BigDecimal cost, boolean mandatory, boolean forbidden) {}
+
+    public record Link(String fromId, String toId, String type) {}
 
     public record Result(String status, BigDecimal objective, BigDecimal budgetUsed, List<String> selectedIds) {}
 

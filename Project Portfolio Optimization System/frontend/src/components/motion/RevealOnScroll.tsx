@@ -5,15 +5,10 @@ import { easeOutExpo } from "../../lib/motion";
 
 type Props = HTMLMotionProps<"div"> & {
   children: ReactNode;
-  /** Stagger delay in seconds */
   delay?: number;
-  /** Drop distance when appearing */
   from?: number;
 };
 
-/**
- * Down scroll → drops into view. Up scroll (out of view) → hides again.
- */
 export function RevealOnScroll({
   children,
   className,

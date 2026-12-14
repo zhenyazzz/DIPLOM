@@ -214,13 +214,30 @@ class ProjectsRestAuthzTaskTest {
     }
 
     @Test
+    void updateProjectWithAdminReachesUpstream() throws Exception {
+        String admin = TestJwt.roleToken(UUID.randomUUID(), "ADMIN");
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/v1/projects/" + PROJECT_ID))
+                .header("Authorization", "Bearer " + admin)
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString("{}"))
+                .build();
+        HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo(CORE_OK_BODY);
+        assertThat(LAST_PATH.get()).isEqualTo("/api/v1/projects/" + PROJECT_ID);
+    }
+
+    @Test
     void unsupportedProjectsMethodReturns403AndDoesNotHitUpstream() throws Exception {
         String admin = TestJwt.roleToken(UUID.randomUUID(), "ADMIN");
 
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + "/api/v1/projects/" + PROJECT_ID))
                 .header("Authorization", "Bearer " + admin)
-                .method("PUT", HttpRequest.BodyPublishers.ofString("{}"));
+                .method("PATCH", HttpRequest.BodyPublishers.ofString("{}"));
         HttpResponse<String> response = CLIENT.send(builder.build(), HttpResponse.BodyHandlers.ofString());
 
         assertThat(response.statusCode()).isEqualTo(403);

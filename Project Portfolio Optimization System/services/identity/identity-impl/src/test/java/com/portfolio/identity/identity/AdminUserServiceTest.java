@@ -143,6 +143,58 @@ class AdminUserServiceTest {
         verify(accessSessionService).revokeAllForUser(adminId);
     }
 
+    @Test
+    void deleteUser_rejectsDeletingLastActiveAdmin() {
+        UUID adminId = UUID.randomUUID();
+        UserEntity lastAdmin = userWithRole(adminId, "admin@example.com", "Admin", UserRole.ADMIN);
+
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(lastAdmin));
+        when(userRepository.countActiveUsersWithRole(UserRole.ADMIN.name())).thenReturn(1L);
+
+        assertThatThrownBy(() -> adminUserService.deleteUser(adminId))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> {
+                    ApiException api = (ApiException) ex;
+                    assertThat(api.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(api.getCode()).isEqualTo("CONFLICT");
+                    assertThat(api.getMessage()).isEqualTo("Cannot demote or block the last active Admin");
+                });
+
+        verify(refreshSessionService, never()).revokeAllForUser(any());
+        verify(accessSessionService, never()).revokeAllForUser(any());
+        verify(userRepository, never()).delete(any(UserEntity.class));
+    }
+
+    @Test
+    void deleteUser_deletesNonAdminAndRevokesSessions() {
+        UUID userId = UUID.randomUUID();
+        UserEntity initiator = userWithRole(userId, "user@example.com", "User", UserRole.INITIATOR);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(initiator));
+
+        adminUserService.deleteUser(userId);
+
+        verify(refreshSessionService).revokeAllForUser(userId);
+        verify(accessSessionService).revokeAllForUser(userId);
+        verify(userRepository).delete(initiator);
+        verify(userRepository, never()).countActiveUsersWithRole(any());
+    }
+
+    @Test
+    void deleteUser_deletesAdminWhenAnotherActiveAdminExists() {
+        UUID adminId = UUID.randomUUID();
+        UserEntity admin = userWithRole(adminId, "admin@example.com", "Admin", UserRole.ADMIN);
+
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(userRepository.countActiveUsersWithRole(UserRole.ADMIN.name())).thenReturn(2L);
+
+        adminUserService.deleteUser(adminId);
+
+        verify(refreshSessionService).revokeAllForUser(adminId);
+        verify(accessSessionService).revokeAllForUser(adminId);
+        verify(userRepository).delete(admin);
+    }
+
     private static UserEntity userWithRole(UUID id, String email, String name, UserRole roleCode) {
         UserEntity entity = new UserEntity();
         entity.setId(id);

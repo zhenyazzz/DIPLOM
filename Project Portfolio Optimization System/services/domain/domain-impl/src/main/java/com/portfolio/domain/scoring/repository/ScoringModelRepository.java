@@ -18,4 +18,14 @@ public interface ScoringModelRepository extends JpaRepository<ScoringModelEntity
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from ScoringModelEntity m where m.id = :id")
     Optional<ScoringModelEntity> findLockedById(@Param("id") UUID id);
+
+    @Query("select coalesce(max(m.versionNo), 0) from ScoringModelEntity m where m.code = :code")
+    int maxVersionNoByCode(@Param("code") String code);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select m from ScoringModelEntity m
+            where m.code = :code and m.status = 'ACTIVE' and m.id <> :id
+            """)
+    List<ScoringModelEntity> lockOtherActiveByCode(@Param("code") String code, @Param("id") UUID id);
 }

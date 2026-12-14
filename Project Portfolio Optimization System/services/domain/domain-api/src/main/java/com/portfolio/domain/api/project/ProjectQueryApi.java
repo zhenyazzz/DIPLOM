@@ -24,7 +24,10 @@ public interface ProjectQueryApi {
             @RequestParam(name = "goalCode", required = false) String goalCode,
             @RequestParam(name = "excludeArchived", required = false, defaultValue = "true") Boolean excludeArchived,
             @RequestParam(name = "sort", required = false) String sort,
-            @RequestParam(name = "direction", required = false) String direction);
+            @RequestParam(name = "direction", required = false) String direction,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "page", required = false) Integer page,
+            @RequestParam(name = "size", required = false) Integer size);
 
     @GetMapping("/stats")
     ProjectRegistryStatsResponse stats(
@@ -34,7 +37,8 @@ public interface ProjectQueryApi {
             @RequestParam(name = "minBudget", required = false) BigDecimal minBudget,
             @RequestParam(name = "maxBudget", required = false) BigDecimal maxBudget,
             @RequestParam(name = "goalCode", required = false) String goalCode,
-            @RequestParam(name = "excludeArchived", required = false, defaultValue = "true") Boolean excludeArchived);
+            @RequestParam(name = "excludeArchived", required = false, defaultValue = "true") Boolean excludeArchived,
+            @RequestParam(name = "q", required = false) String q);
 
     @GetMapping("/{id}")
     ProjectCardResponse get(@PathVariable UUID id);

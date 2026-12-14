@@ -65,6 +65,8 @@ management:
       endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:14318/v1/traces}
 
 portfolio:
+  notify:
+    portfolio-manager-user-ids: ${PORTFOLIO_MANAGER_USER_IDS:00000000-0000-4000-8000-000000000022}
   security:
     jwt:
       secret: ${CORE_JWT_SECRET:}

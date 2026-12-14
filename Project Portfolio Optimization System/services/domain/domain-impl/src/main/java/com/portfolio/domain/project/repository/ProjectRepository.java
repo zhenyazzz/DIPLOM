@@ -1,6 +1,7 @@
 package com.portfolio.domain.project.repository;
 
 import com.portfolio.domain.project.entity.ProjectEntity;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,9 @@ public interface ProjectRepository extends JpaRepository<ProjectEntity, UUID> {
 
     @Query("select p from ProjectEntity p join fetch p.department where p.id = :id")
     Optional<ProjectEntity> findWithDepartmentById(@Param("id") UUID id);
+
+    @Query("select p from ProjectEntity p join fetch p.department where p.id in :ids")
+    List<ProjectEntity> findWithDepartmentByIdIn(@Param("ids") Collection<UUID> ids);
 
     boolean existsByCode(String code);
 

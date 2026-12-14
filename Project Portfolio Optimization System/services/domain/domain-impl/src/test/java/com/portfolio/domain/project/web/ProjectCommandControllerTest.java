@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.portfolio.common.security.context.SecuritySupport;
 import com.portfolio.domain.api.project.dto.ProjectCardResponse;
 import com.portfolio.domain.api.project.dto.RegisterProjectRequest;
+import com.portfolio.domain.api.project.dto.UpdateProjectRequest;
 import com.portfolio.domain.error.DomainException;
 import com.portfolio.domain.project.service.ProjectLifecycleService;
 import com.portfolio.domain.project.service.ProjectQueryService;
@@ -47,7 +48,7 @@ class ProjectCommandControllerTest {
     @Test
     void registerForcesOwnerFromSecurityContext() {
         RegisterProjectRequest incoming = new RegisterProjectRequest(
-                "P-1", "Title", "Desc", DEPARTMENT_ID, OTHER_ID, BigDecimal.TEN, List.of());
+                "P-1", "Title", "Desc", DEPARTMENT_ID, OTHER_ID, BigDecimal.TEN, List.of(), null, null, null, null, null);
         ProjectCardResponse card = card(OWNER_ID);
         when(security.requireUserId()).thenReturn(OWNER_ID);
         when(lifecycle.register(any())).thenReturn(card);
@@ -110,8 +111,35 @@ class ProjectCommandControllerTest {
         verify(lifecycle, never()).submit(any());
     }
 
+    @Test
+    void updateRejectsNonOwner() {
+        when(security.hasRole("ADMIN")).thenReturn(false);
+        when(queries.get(PROJECT_ID)).thenReturn(card(OWNER_ID));
+        when(security.requireUserId()).thenReturn(OTHER_ID);
+
+        assertThatThrownBy(() -> controller.update(PROJECT_ID, updateRequest()))
+                .isInstanceOf(DomainException.class)
+                .extracting(ex -> ((DomainException) ex).getCode())
+                .isEqualTo("FORBIDDEN");
+        verify(lifecycle, never()).update(any(), any());
+    }
+
+    @Test
+    void deleteDelegatesToArchive() {
+        ProjectCardResponse card = card(OWNER_ID);
+        when(lifecycle.archive(PROJECT_ID)).thenReturn(card);
+
+        assertThat(controller.delete(PROJECT_ID)).isSameAs(card);
+        verify(lifecycle).archive(PROJECT_ID);
+    }
+
+    private static UpdateProjectRequest updateRequest() {
+        return new UpdateProjectRequest(
+                "Title", null, null, DEPARTMENT_ID, BigDecimal.TEN, List.of(), null, null, null, null, null);
+    }
+
     private static ProjectCardResponse card(UUID ownerId) {
         return new ProjectCardResponse(
-                PROJECT_ID, "P-1", "Title", "Desc", "DRAFT", BigDecimal.TEN, null, ownerId, List.of(), null);
+                PROJECT_ID, "P-1", "Title", "Desc", "DRAFT", BigDecimal.TEN, null, ownerId, List.of(), null, null, null, null, null, null);
     }
 }

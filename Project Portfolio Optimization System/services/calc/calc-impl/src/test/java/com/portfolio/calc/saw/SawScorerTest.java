@@ -58,4 +58,28 @@ class SawScorerTest {
         assertThat(result.budgetUsed()).isEqualByComparingTo("10.0000");
         assertThat(result.objective()).isEqualByComparingTo("11.00000000");
     }
+
+    @Test
+    void binaryOptimizerRespectsMaxProjectsAndDependencies() {
+        BinaryOptimizer.Result capped = BinaryOptimizer.optimize(
+                new BigDecimal("20.0000"),
+                List.of(
+                        new BinaryOptimizer.Item("a", new BigDecimal("5.00000000"), new BigDecimal("5.0000"), false, false),
+                        new BinaryOptimizer.Item("b", new BigDecimal("4.00000000"), new BigDecimal("4.0000"), false, false),
+                        new BinaryOptimizer.Item("c", new BigDecimal("3.00000000"), new BigDecimal("3.0000"), false, false)),
+                2,
+                List.of());
+        assertThat(capped.status()).isEqualTo(BinaryOptimizer.OPTIMAL);
+        assertThat(capped.selectedIds()).hasSize(2);
+
+        BinaryOptimizer.Result withDep = BinaryOptimizer.optimize(
+                new BigDecimal("20.0000"),
+                List.of(
+                        new BinaryOptimizer.Item("child", new BigDecimal("9.00000000"), new BigDecimal("5.0000"), false, false),
+                        new BinaryOptimizer.Item("parent", new BigDecimal("1.00000000"), new BigDecimal("5.0000"), false, false)),
+                null,
+                List.of(new BinaryOptimizer.Link("child", "parent", "DEPENDENCY")));
+        assertThat(withDep.status()).isEqualTo(BinaryOptimizer.OPTIMAL);
+        assertThat(withDep.selectedIds()).containsExactlyInAnyOrder("child", "parent");
+    }
 }

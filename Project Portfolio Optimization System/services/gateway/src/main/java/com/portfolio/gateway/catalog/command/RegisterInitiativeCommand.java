@@ -9,4 +9,9 @@ public record RegisterInitiativeCommand(
         String departmentCode,
         String ownerId,
         String requestedBudget,
-        List<GoalContributionInput> goals) {}
+        List<GoalContributionInput> goals,
+        String businessCase,
+        String plannedStart,
+        String plannedFinish,
+        String riskCategory,
+        String currency) {}

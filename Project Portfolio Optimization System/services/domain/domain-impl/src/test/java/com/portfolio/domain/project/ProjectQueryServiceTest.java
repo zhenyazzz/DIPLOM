@@ -20,6 +20,7 @@ import com.portfolio.domain.reference.entity.DepartmentEntity;
 import com.portfolio.domain.reference.entity.StrategicGoalEntity;
 import com.portfolio.domain.reference.repository.StrategicGoalRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -92,7 +93,7 @@ class ProjectQueryServiceTest {
         when(goals.findByProjectIds(any())).thenReturn(List.of());
 
         List<ProjectCardResponse> cards = service.list(new ProjectListQuery(
-                null, null, null, null, null, null, true, "CODE", "ASC"));
+                null, null, null, null, null, null, true, "CODE", "ASC", null, null, null));
 
         assertThat(cards).extracting(ProjectCardResponse::code).containsExactly("PRJ-PORTAL");
     }
@@ -102,7 +103,7 @@ class ProjectQueryServiceTest {
         when(projects.findAllWithDepartment()).thenReturn(List.of(project(), financeDraft()));
 
         ProjectRegistryStatsResponse stats = service.stats(new ProjectListQuery(
-                null, null, null, null, null, null, true, null, null));
+                null, null, null, null, null, null, true, null, null, null, null, null));
 
         assertThat(stats.totalCount()).isEqualTo(2);
         assertThat(stats.totalRequestedBudget()).isEqualByComparingTo("2100000.0000");
@@ -111,6 +112,43 @@ class ProjectQueryServiceTest {
         assertThat(stats.budgetByDepartment())
                 .extracting(item -> item.departmentCode() + ":" + item.totalRequestedBudget().toPlainString())
                 .containsExactly("FIN:900000.0000", "IT:1200000.0000");
+    }
+
+    @Test
+    void getExposesStoredCardFieldsAndCurrency() {
+        ProjectEntity entity = project();
+        entity.setBusinessCase("Обоснование");
+        entity.setPlannedStart(LocalDate.parse("2026-02-01"));
+        entity.setPlannedFinish(LocalDate.parse("2026-09-30"));
+        entity.setRiskCategory("MEDIUM");
+        when(projects.findWithDepartmentById(PROJECT_ID)).thenReturn(Optional.of(entity));
+        when(goals.findByProjectIds(List.of(PROJECT_ID))).thenReturn(List.of());
+
+        ProjectCardResponse card = service.get(PROJECT_ID);
+
+        assertThat(card.businessCase()).isEqualTo("Обоснование");
+        assertThat(card.plannedStart()).isEqualTo(LocalDate.parse("2026-02-01"));
+        assertThat(card.plannedFinish()).isEqualTo(LocalDate.parse("2026-09-30"));
+        assertThat(card.riskCategory()).isEqualTo("MEDIUM");
+        assertThat(card.currency()).isEqualTo("BYN");
+    }
+
+    @Test
+    void listSearchAndPageComposeWithStatusAndSort() {
+        when(projects.findAllWithDepartment()).thenReturn(List.of(project(), financeDraft()));
+        when(goals.findByProjectIds(any())).thenReturn(List.of());
+
+        List<ProjectCardResponse> searched = service.list(new ProjectListQuery(
+                null, null, null, null, null, null, true, "CODE", "ASC", "ledger", null, null));
+        assertThat(searched).extracting(ProjectCardResponse::code).containsExactly("PRJ-LEDGER");
+
+        List<ProjectCardResponse> drafted = service.list(new ProjectListQuery(
+                "DRAFT", null, null, null, null, null, true, "CODE", "DESC", "prj", 0, 1));
+        assertThat(drafted).extracting(ProjectCardResponse::code).containsExactly("PRJ-LEDGER");
+
+        List<ProjectCardResponse> secondPage = service.list(new ProjectListQuery(
+                null, null, null, null, null, null, true, "CODE", "ASC", null, 1, 1));
+        assertThat(secondPage).extracting(ProjectCardResponse::code).containsExactly("PRJ-PORTAL");
     }
 
     private static ProjectEntity project() {

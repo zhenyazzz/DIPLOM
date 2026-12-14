@@ -12,9 +12,12 @@ public record ProjectListQuery(
         String goalCode,
         Boolean excludeArchived,
         String sort,
-        String direction) {
+        String direction,
+        String q,
+        Integer page,
+        Integer size) {
 
     public static ProjectListQuery ofStatus(String status) {
-        return new ProjectListQuery(status, null, null, null, null, null, false, null, null);
+        return new ProjectListQuery(status, null, null, null, null, null, false, null, null, null, null, null);
     }
 }

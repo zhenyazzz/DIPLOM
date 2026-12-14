@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,4 +17,9 @@ public record RegisterProjectRequest(
         @NotNull UUID departmentId,
         @NotNull UUID ownerId,
         @NotNull @DecimalMin("0") BigDecimal requestedBudget,
-        @NotEmpty List<@Valid GoalContributionInput> goals) {}
+        @NotEmpty List<@Valid GoalContributionInput> goals,
+        String businessCase,
+        LocalDate plannedStart,
+        LocalDate plannedFinish,
+        String riskCategory,
+        String currency) {}

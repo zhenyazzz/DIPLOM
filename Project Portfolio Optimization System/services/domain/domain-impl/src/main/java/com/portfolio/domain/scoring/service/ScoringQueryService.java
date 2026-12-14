@@ -10,6 +10,8 @@ public interface ScoringQueryService {
 
     List<CriterionResponse> listCriteria();
 
+    CriterionResponse getCriterion(UUID id);
+
     List<ScoringModelResponse> listModels();
 
     ScoringModelResponse getModel(UUID id);

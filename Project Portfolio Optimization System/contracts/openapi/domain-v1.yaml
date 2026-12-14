@@ -2,33 +2,320 @@ openapi: 3.0.3
 info:
   title: Domain API
   version: 0.3.0
-  description: >
-    Reference, projects, scoring data, scenarios, runs, approvals, reports, audit.
-    Replaces transitional project-v1 / scoring-v1 / portfolio-v1.
+  description: 'Reference, projects, scoring data, scenarios, runs, approvals, reports, audit. Replaces transitional project-v1
+    / scoring-v1 / portfolio-v1. v1 monetary amounts use a single currency. Currency is not reference data and has no CRUD.
+
+    '
 servers:
-  - url: /
+- url: /
 paths:
   /api/v1/reference/departments:
     get:
       operationId: listDepartments
       summary: List departments
+      parameters:
+      - $ref: '#/components/parameters/Active'
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DepartmentResponse'
+    post:
+      operationId: createDepartment
+      summary: Create a department
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/reference/departments/{id}:
+    get:
+      operationId: getDepartment
+      summary: Get a department
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateDepartment
+      summary: Replace a department
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentUpdateRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteDepartment
+      summary: Hard-delete a department that is not referenced
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/reference/departments/{id}/deactivate:
+    post:
+      operationId: deactivateDepartment
+      summary: Soft-deactivate a department
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/reference/strategic-goals:
+    get:
+      operationId: listStrategicGoals
+      summary: List strategic goals
+      parameters:
+      - $ref: '#/components/parameters/Active'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StrategicGoalResponse'
+    post:
+      operationId: createStrategicGoal
+      summary: Create a strategic goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StrategicGoalCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategicGoalResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/reference/strategic-goals/{id}:
+    get:
+      operationId: getStrategicGoal
+      summary: Get a strategic goal
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategicGoalResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateStrategicGoal
+      summary: Replace a strategic goal
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StrategicGoalUpdateRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategicGoalResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteStrategicGoal
+      summary: Hard-delete a strategic goal that is not referenced
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/reference/strategic-goals/{id}/deactivate:
+    post:
+      operationId: deactivateStrategicGoal
+      summary: Soft-deactivate a strategic goal
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategicGoalResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/reference/budget-periods:
+    get:
+      operationId: listBudgetPeriods
+      summary: List budget periods
+      parameters:
+      - $ref: '#/components/parameters/BudgetPeriodStatusQuery'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BudgetPeriodResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      operationId: createBudgetPeriod
+      summary: Create a budget period
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetPeriodCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetPeriodResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/reference/budget-periods/{id}:
+    get:
+      operationId: getBudgetPeriod
+      summary: Get a budget period
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetPeriodResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateBudgetPeriod
+      summary: Replace a budget period
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetPeriodUpdateRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetPeriodResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteBudgetPeriod
+      summary: Hard-delete a budget period that is not referenced by a scenario
+      parameters:
+      - $ref: '#/components/parameters/ReferenceId'
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/v1/projects:
     get:
       operationId: listProjects
       summary: List projects
       parameters:
-        - $ref: '#/components/parameters/Status'
-        - $ref: '#/components/parameters/Statuses'
-        - $ref: '#/components/parameters/DepartmentCode'
-        - $ref: '#/components/parameters/MinBudget'
-        - $ref: '#/components/parameters/MaxBudget'
-        - $ref: '#/components/parameters/GoalCode'
-        - $ref: '#/components/parameters/ExcludeArchived'
-        - $ref: '#/components/parameters/Sort'
-        - $ref: '#/components/parameters/Direction'
+      - $ref: '#/components/parameters/Status'
+      - $ref: '#/components/parameters/Statuses'
+      - $ref: '#/components/parameters/DepartmentCode'
+      - $ref: '#/components/parameters/MinBudget'
+      - $ref: '#/components/parameters/MaxBudget'
+      - $ref: '#/components/parameters/GoalCode'
+      - $ref: '#/components/parameters/ExcludeArchived'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direction'
+      - $ref: '#/components/parameters/Query'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
       responses:
         '200':
           description: OK
@@ -65,13 +352,14 @@ paths:
       operationId: projectRegistryStats
       summary: Registry stats for the current filter
       parameters:
-        - $ref: '#/components/parameters/Status'
-        - $ref: '#/components/parameters/Statuses'
-        - $ref: '#/components/parameters/DepartmentCode'
-        - $ref: '#/components/parameters/MinBudget'
-        - $ref: '#/components/parameters/MaxBudget'
-        - $ref: '#/components/parameters/GoalCode'
-        - $ref: '#/components/parameters/ExcludeArchived'
+      - $ref: '#/components/parameters/Status'
+      - $ref: '#/components/parameters/Statuses'
+      - $ref: '#/components/parameters/DepartmentCode'
+      - $ref: '#/components/parameters/MinBudget'
+      - $ref: '#/components/parameters/MaxBudget'
+      - $ref: '#/components/parameters/GoalCode'
+      - $ref: '#/components/parameters/ExcludeArchived'
+      - $ref: '#/components/parameters/Query'
       responses:
         '200':
           description: OK
@@ -86,7 +374,7 @@ paths:
       operationId: getProject
       summary: Get project card
       parameters:
-        - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ProjectId'
       responses:
         '200':
           description: OK
@@ -96,12 +384,51 @@ paths:
                 $ref: '#/components/schemas/ProjectCardResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateProject
+      summary: Update a draft or returned project card
+      description: Status changes stay on the lifecycle endpoints. A status field in the body is rejected.
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCardResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteProject
+      summary: Archive a project instead of deleting the row
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Archived
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCardResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/projects/{id}/submit:
     post:
       operationId: submitProject
       summary: Submit a draft or returned initiative
       parameters:
-        - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ProjectId'
       responses:
         '200':
           description: OK
@@ -118,7 +445,7 @@ paths:
       operationId: startProjectReview
       summary: Start review of a submitted initiative
       parameters:
-        - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ProjectId'
       responses:
         '200':
           description: OK
@@ -135,7 +462,7 @@ paths:
       operationId: completeProjectEvaluation
       summary: Complete evaluation
       parameters:
-        - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ProjectId'
       responses:
         '200':
           description: OK
@@ -152,7 +479,7 @@ paths:
       operationId: approveProjectForPortfolio
       summary: Approve an evaluated initiative for the portfolio
       parameters:
-        - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ProjectId'
       responses:
         '200':
           description: OK
@@ -169,8 +496,8 @@ paths:
       operationId: returnProjectForRevision
       summary: Return an initiative for revision
       parameters:
-        - $ref: '#/components/parameters/ProjectId'
-        - $ref: '#/components/parameters/Reason'
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Reason'
       requestBody:
         required: false
         content:
@@ -193,8 +520,8 @@ paths:
       operationId: rejectProject
       summary: Reject an initiative
       parameters:
-        - $ref: '#/components/parameters/ProjectId'
-        - $ref: '#/components/parameters/Reason'
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Reason'
       requestBody:
         required: false
         content:
@@ -217,7 +544,7 @@ paths:
       operationId: archiveProject
       summary: Archive a draft, rejected, or returned initiative
       parameters:
-        - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ProjectId'
       responses:
         '200':
           description: OK
@@ -227,6 +554,64 @@ paths:
                 $ref: '#/components/schemas/ProjectCardResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/projects/{id}/links:
+    get:
+      operationId: listProjectLinks
+      summary: List dependency and mutual-exclusion links for a project
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectLinkResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: addProjectLink
+      summary: Add a project link
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectLinkRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectLinkResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/projects/{id}/links/{linkId}:
+    delete:
+      operationId: removeProjectLink
+      summary: Remove a project link
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: linkId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Removed
         '404':
           $ref: '#/components/responses/NotFound'
   /api/v1/criteria:
@@ -242,6 +627,66 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/CriterionResponse'
+    post:
+      operationId: createCriterion
+      summary: Create a criterion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CriterionWriteRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CriterionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/criteria/{id}:
+    put:
+      operationId: updateCriterion
+      summary: Update a criterion
+      parameters:
+      - $ref: '#/components/parameters/CriterionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CriterionWriteRequest'
+      responses:
+        '200':
+          description: Updated criterion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CriterionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/criteria/{id}/deactivate:
+    post:
+      operationId: deactivateCriterion
+      summary: Deactivate a criterion
+      parameters:
+      - $ref: '#/components/parameters/CriterionId'
+      responses:
+        '200':
+          description: Deactivated criterion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CriterionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/scoring-models:
     get:
       operationId: listScoringModels
@@ -255,12 +700,34 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ScoringModelResponse'
+    post:
+      operationId: createScoringModel
+      summary: Create a draft scoring model version with weights
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateScoringModelRequest'
+      responses:
+        '201':
+          description: Created draft version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoringModelResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/v1/scoring-models/{id}:
     get:
       operationId: getScoringModel
       summary: Get one scoring model with weights
       parameters:
-        - $ref: '#/components/parameters/ScoringModelId'
+      - $ref: '#/components/parameters/ScoringModelId'
       responses:
         '200':
           description: Scoring model
@@ -270,13 +737,30 @@ paths:
                 $ref: '#/components/schemas/ScoringModelResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/scoring-models/{id}/activate:
+    post:
+      operationId: activateScoringModel
+      summary: Activate a draft model when weights sum to 1
+      parameters:
+      - $ref: '#/components/parameters/ScoringModelId'
+      responses:
+        '200':
+          description: Active scoring model
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoringModelResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/assessments:
     get:
       operationId: listAssessments
       summary: List assessments for a project and model
       parameters:
-        - $ref: '#/components/parameters/ProjectIdQuery'
-        - $ref: '#/components/parameters/ModelIdQuery'
+      - $ref: '#/components/parameters/ProjectIdQuery'
+      - $ref: '#/components/parameters/ModelIdQuery'
       responses:
         '200':
           description: Assessments
@@ -315,7 +799,7 @@ paths:
       operationId: submitAssessment
       summary: Submit a draft assessment
       parameters:
-        - $ref: '#/components/parameters/AssessmentId'
+      - $ref: '#/components/parameters/AssessmentId'
       responses:
         '200':
           description: Submitted assessment
@@ -332,24 +816,24 @@ paths:
       operationId: listScores
       summary: List project scores
       parameters:
-        - name: projectId
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: modelId
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: currentOnly
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: projectId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: modelId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: currentOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: Project scores
@@ -388,74 +872,357 @@ paths:
     get:
       operationId: listScenarios
       summary: List scenarios
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ScenarioStatus'
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       responses:
         '200':
-          description: OK
+          description: Scenarios page, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioListResponse'
+    post:
+      operationId: createScenario
+      summary: Create a draft portfolio scenario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateScenarioRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/scenarios/{id}:
+    get:
+      operationId: getScenario
+      summary: Scenario with candidates and readiness
+      parameters:
+      - $ref: '#/components/parameters/ScenarioId'
+      responses:
+        '200':
+          description: Scenario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/scenarios/{id}/constraints:
+    put:
+      operationId: updateScenarioConstraints
+      summary: Set total budget and maximum selected projects
+      parameters:
+      - $ref: '#/components/parameters/ScenarioId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateScenarioConstraintsRequest'
+      responses:
+        '200':
+          description: Updated scenario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/scenarios/{id}/items:
+    post:
+      operationId: addScenarioItem
+      summary: Add a candidate and its selection flag
+      parameters:
+      - $ref: '#/components/parameters/ScenarioId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddScenarioItemRequest'
+      responses:
+        '200':
+          description: Updated scenario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/scenarios/{id}/items/{projectId}:
+    put:
+      operationId: updateScenarioItem
+      summary: Change a candidate flag
+      parameters:
+      - $ref: '#/components/parameters/ScenarioId'
+      - $ref: '#/components/parameters/ScenarioProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateScenarioItemRequest'
+      responses:
+        '200':
+          description: Updated scenario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: removeScenarioItem
+      summary: Remove a candidate
+      parameters:
+      - $ref: '#/components/parameters/ScenarioId'
+      - $ref: '#/components/parameters/ScenarioProjectId'
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/scenarios/{id}/readiness:
+    get:
+      operationId: getScenarioReadiness
+      summary: Check whether a scenario can be optimized
+      parameters:
+      - $ref: '#/components/parameters/ScenarioId'
+      responses:
+        '200':
+          description: Readiness
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/scenarios/{id}/runs:
+    get:
+      operationId: listScenarioRuns
+      summary: List optimization runs of a scenario
+      parameters:
+      - $ref: '#/components/parameters/ScenarioId'
+      responses:
+        '200':
+          description: Runs, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OptimizationRunResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
     post:
       operationId: startRun
-      summary: Start optimization job
+      summary: Queue an optimization job
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - $ref: '#/components/parameters/ScenarioId'
       responses:
         '202':
           description: Accepted job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunAcceptedResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/v1/runs/{id}:
     get:
       operationId: getRun
-      summary: Run status and result
+      summary: Run status, snapshot hash, and per-project result
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - $ref: '#/components/parameters/RunId'
       responses:
         '200':
-          description: OK
+          description: Run
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptimizationRunResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/runs/{id}/reports:
+    post:
+      operationId: generateReport
+      summary: Store a portfolio decision report for a completed run
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      responses:
+        '201':
+          description: Report stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioReportResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '502':
+          description: File storage was unreachable
   /api/v1/approvals:
     get:
       operationId: listApprovals
       summary: List approvals (ЛПР inbox / filters)
+      parameters:
+      - name: decision
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ApprovalDecision'
+      - name: scenarioId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
-          description: OK
+          description: Approvals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApprovalResponse'
   /api/v1/scenarios/{id}/approvals:
     post:
       operationId: decideApproval
-      summary: Submit decision for a scenario run
+      summary: Select a completed run and record a decision
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - $ref: '#/components/parameters/ScenarioId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
       responses:
         '200':
           description: Decision recorded
-        '201':
-          description: Approval created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/v1/reports:
     get:
       operationId: listReports
       summary: List reports
+      parameters:
+      - name: scenarioId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: runId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
-          description: OK
+          description: Reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PortfolioReportResponse'
+  /api/v1/reports/{id}:
+    get:
+      operationId: getReport
+      summary: Report with composition, budget, departments, and exclusions
+      parameters:
+      - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: Report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioReportResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/audit:
     get:
       operationId: listAudit
       summary: List audit entries
+      parameters:
+      - $ref: '#/components/parameters/AuditActor'
+      - $ref: '#/components/parameters/AuditEntityType'
+      - $ref: '#/components/parameters/AuditEntityId'
+      - $ref: '#/components/parameters/AuditFrom'
+      - $ref: '#/components/parameters/AuditTo'
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditEntryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 components:
   parameters:
     ProjectId:
@@ -465,6 +1232,25 @@ components:
       schema:
         type: string
         format: uuid
+    ReferenceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Active:
+      name: active
+      in: query
+      required: false
+      schema:
+        type: boolean
+    BudgetPeriodStatusQuery:
+      name: status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/BudgetPeriodStatus'
     Status:
       name: status
       in: query
@@ -516,7 +1302,11 @@ components:
       required: false
       schema:
         type: string
-        enum: [CODE, TITLE, REQUESTED_BUDGET, STATUS]
+        enum:
+        - CODE
+        - TITLE
+        - REQUESTED_BUDGET
+        - STATUS
         default: CODE
     Direction:
       name: direction
@@ -524,8 +1314,44 @@ components:
       required: false
       schema:
         type: string
-        enum: [ASC, DESC]
+        enum:
+        - ASC
+        - DESC
         default: ASC
+    AuditActor:
+      name: actor
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    AuditEntityType:
+      name: entityType
+      in: query
+      required: false
+      schema:
+        type: string
+    AuditEntityId:
+      name: entityId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    AuditFrom:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+    AuditTo:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
     Reason:
       name: reason
       in: query
@@ -560,6 +1386,34 @@ components:
       schema:
         type: string
         format: uuid
+    ScenarioId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ScenarioProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RunId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ReportId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
     BadRequest:
       description: Validation error or illegal status transition
@@ -571,17 +1425,23 @@ components:
     ProjectStatus:
       type: string
       enum:
-        - DRAFT
-        - SUBMITTED
-        - UNDER_REVIEW
-        - EVALUATED
-        - APPROVED_FOR_PORTFOLIO
-        - REJECTED
-        - RETURNED_FOR_REVISION
-        - ARCHIVED
+      - DRAFT
+      - SUBMITTED
+      - UNDER_REVIEW
+      - EVALUATED
+      - APPROVED_FOR_PORTFOLIO
+      - REJECTED
+      - RETURNED_FOR_REVISION
+      - ARCHIVED
     RegisterProjectRequest:
       type: object
-      required: [code, title, departmentId, ownerId, requestedBudget, goals]
+      required:
+      - code
+      - title
+      - departmentId
+      - ownerId
+      - requestedBudget
+      - goals
       properties:
         code:
           type: string
@@ -604,9 +1464,29 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/GoalContributionInput'
+        businessCase:
+          type: string
+          nullable: true
+          description: Business justification.
+        plannedStart:
+          type: string
+          format: date
+          nullable: true
+        plannedFinish:
+          type: string
+          format: date
+          nullable: true
+        riskCategory:
+          $ref: '#/components/schemas/RiskCategory'
+        currency:
+          type: string
+          nullable: true
+          description: v1 accepts only BYN. The value is not stored as its own column.
     GoalContributionInput:
       type: object
-      required: [goalId, level]
+      required:
+      - goalId
+      - level
       properties:
         goalId:
           type: string
@@ -647,6 +1527,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GoalContributionResponse'
+        statusReason:
+          type: string
+          nullable: true
+        businessCase:
+          type: string
+          nullable: true
+          description: Business justification.
+        plannedStart:
+          type: string
+          format: date
+          nullable: true
+        plannedFinish:
+          type: string
+          format: date
+          nullable: true
+        riskCategory:
+          $ref: '#/components/schemas/RiskCategory'
+        currency:
+          type: string
+          description: v1 reports the single scenario currency BYN.
+          example: BYN
     DepartmentSummaryResponse:
       type: object
       properties:
@@ -725,7 +1626,9 @@ components:
           nullable: true
         direction:
           type: string
-          enum: [MAX, MIN]
+          enum:
+          - MAX
+          - MIN
         source:
           type: string
         normalizationMethod:
@@ -755,7 +1658,9 @@ components:
         direction:
           type: string
           nullable: true
-          enum: [MAX, MIN]
+          enum:
+          - MAX
+          - MIN
         weight:
           type: number
         sortOrder:
@@ -783,12 +1688,17 @@ components:
           type: integer
         status:
           type: string
-          enum: [DRAFT, ACTIVE, RETIRED]
+          enum:
+          - DRAFT
+          - ACTIVE
+          - RETIRED
         method:
           type: string
         missingPolicy:
           type: string
-          enum: [REJECT_PROJECT, NEUTRAL_VALUE]
+          enum:
+          - REJECT_PROJECT
+          - NEUTRAL_VALUE
         createdBy:
           type: string
           format: uuid
@@ -802,7 +1712,11 @@ components:
             $ref: '#/components/schemas/ModelWeightResponse'
     UpsertAssessmentRequest:
       type: object
-      required: [projectId, modelId, criterionId, rawValue]
+      required:
+      - projectId
+      - modelId
+      - criterionId
+      - rawValue
       properties:
         projectId:
           type: string
@@ -843,14 +1757,19 @@ components:
           nullable: true
         status:
           type: string
-          enum: [DRAFT, SUBMITTED, ACCEPTED, REJECTED]
+          enum:
+          - DRAFT
+          - SUBMITTED
+          - ACCEPTED
+          - REJECTED
         submittedAt:
           type: string
           format: date-time
           nullable: true
     CalculateScoresRequest:
       type: object
-      required: [modelId]
+      required:
+      - modelId
       properties:
         modelId:
           type: string
@@ -898,3 +1817,873 @@ components:
           format: date-time
         current:
           type: boolean
+    BudgetPeriodStatus:
+      type: string
+      enum:
+      - DRAFT
+      - OPEN
+      - CLOSED
+    DepartmentCreateRequest:
+      type: object
+      required:
+      - code
+      - name
+      properties:
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 200
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+        active:
+          type: boolean
+          nullable: true
+    DepartmentUpdateRequest:
+      type: object
+      required:
+      - code
+      - name
+      - active
+      properties:
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 200
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+        active:
+          type: boolean
+    DepartmentResponse:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - active
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        version:
+          type: integer
+          format: int64
+          nullable: true
+    StrategicGoalCreateRequest:
+      type: object
+      required:
+      - code
+      - name
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 4000
+          nullable: true
+        priority:
+          type: integer
+          minimum: 1
+          nullable: true
+        active:
+          type: boolean
+          nullable: true
+    StrategicGoalUpdateRequest:
+      type: object
+      required:
+      - code
+      - name
+      - priority
+      - active
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 4000
+          nullable: true
+        priority:
+          type: integer
+          minimum: 1
+        active:
+          type: boolean
+    StrategicGoalResponse:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - priority
+      - active
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        priority:
+          type: integer
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        version:
+          type: integer
+          format: int64
+          nullable: true
+    BudgetPeriodCreateRequest:
+      type: object
+      required:
+      - code
+      - name
+      - startsOn
+      - endsOn
+      properties:
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 120
+        startsOn:
+          type: string
+          format: date
+        endsOn:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/BudgetPeriodStatus'
+    BudgetPeriodUpdateRequest:
+      type: object
+      required:
+      - code
+      - name
+      - startsOn
+      - endsOn
+      - status
+      properties:
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 120
+        startsOn:
+          type: string
+          format: date
+        endsOn:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/BudgetPeriodStatus'
+    BudgetPeriodResponse:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - startsOn
+      - endsOn
+      - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        startsOn:
+          type: string
+          format: date
+        endsOn:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/BudgetPeriodStatus'
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+    AuditEntryResponse:
+      type: object
+      required:
+      - id
+      - occurredAt
+      - action
+      - entityType
+      - outcome
+      - payload
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        actorId:
+          type: string
+          format: uuid
+          nullable: true
+        action:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+          format: uuid
+          nullable: true
+        requestId:
+          type: string
+          nullable: true
+        outcome:
+          $ref: '#/components/schemas/AuditOutcome'
+        payload:
+          type: object
+          additionalProperties: true
+    CriterionWriteRequest:
+      type: object
+      required:
+      - code
+      - name
+      - valueType
+      - direction
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        valueType:
+          type: string
+          enum:
+          - NUMBER
+          - PERCENT
+          - CURRENCY
+          - INTEGER
+          - RATING
+        unit:
+          type: string
+          nullable: true
+        direction:
+          type: string
+          enum:
+          - MAX
+          - MIN
+        source:
+          type: string
+          nullable: true
+          enum:
+          - MANUAL
+          - COMPUTED
+        normalizationMethod:
+          type: string
+          nullable: true
+          enum:
+          - MIN_MAX
+          - RATIO
+          - MANUAL_SCALE
+        mandatory:
+          type: boolean
+          nullable: true
+        minAllowed:
+          type: number
+          nullable: true
+        maxAllowed:
+          type: number
+          nullable: true
+    CreateScoringModelRequest:
+      type: object
+      required:
+      - code
+      - name
+      - weights
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        method:
+          type: string
+          nullable: true
+          enum:
+          - SAW
+        missingPolicy:
+          type: string
+          nullable: true
+          enum:
+          - REJECT_PROJECT
+          - NEUTRAL_VALUE
+        weights:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ModelWeightInput'
+    ModelWeightInput:
+      type: object
+      required:
+      - criterionId
+      - weight
+      properties:
+        criterionId:
+          type: string
+          format: uuid
+        weight:
+          type: number
+          minimum: 0
+        direction:
+          type: string
+          nullable: true
+          enum:
+          - MAX
+          - MIN
+        mandatory:
+          type: boolean
+          nullable: true
+        sortOrder:
+          type: integer
+          nullable: true
+        fixedMin:
+          type: number
+          nullable: true
+        fixedMax:
+          type: number
+          nullable: true
+    UpdateProjectRequest:
+      type: object
+      required:
+      - title
+      - departmentId
+      - requestedBudget
+      - goals
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        businessCase:
+          type: string
+          nullable: true
+          description: Business justification.
+        departmentId:
+          type: string
+          format: uuid
+        requestedBudget:
+          type: number
+          minimum: 0
+        goals:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/GoalContributionInput'
+        plannedStart:
+          type: string
+          format: date
+          nullable: true
+        plannedFinish:
+          type: string
+          format: date
+          nullable: true
+        riskCategory:
+          $ref: '#/components/schemas/RiskCategory'
+        currency:
+          type: string
+          nullable: true
+          description: v1 accepts only BYN.
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+          description: Rejected. Lifecycle transitions use the dedicated endpoints.
+    CreateProjectLinkRequest:
+      type: object
+      required:
+      - toProjectId
+      - linkType
+      properties:
+        toProjectId:
+          type: string
+          format: uuid
+        linkType:
+          $ref: '#/components/schemas/ProjectLinkType'
+    ProjectLinkResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fromProjectId:
+          type: string
+          format: uuid
+        toProjectId:
+          type: string
+          format: uuid
+        linkType:
+          $ref: '#/components/schemas/ProjectLinkType'
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+    ProjectLinkType:
+      type: string
+      enum:
+      - DEPENDENCY
+      - MUTUAL_EXCLUSION
+    RiskCategory:
+      type: string
+      nullable: true
+      enum:
+      - LOW
+      - MEDIUM
+      - HIGH
+      - CRITICAL
+    ScenarioStatus:
+      type: string
+      enum:
+      - DRAFT
+      - READY_FOR_OPTIMIZATION
+      - OPTIMIZING
+      - OPTIMIZED
+      - IN_REVIEW
+      - APPROVED
+      - REJECTED
+      - ARCHIVED
+    SelectionFlag:
+      type: string
+      enum:
+      - CANDIDATE
+      - MANDATORY
+      - FORBIDDEN
+    ApprovalDecision:
+      type: string
+      enum:
+      - PENDING
+      - APPROVED
+      - REJECTED
+      - RETURNED
+    RunStatus:
+      type: string
+      enum:
+      - QUEUED
+      - RUNNING
+      - OPTIMAL
+      - FEASIBLE
+      - INFEASIBLE
+      - TIME_LIMIT
+      - FAILED
+      - CANCELLED
+      - STALE
+    CreateScenarioRequest:
+      type: object
+      required:
+      - code
+      - name
+      - budgetPeriodId
+      - scoringModelId
+      - totalBudget
+      properties:
+        code:
+          type: string
+          maxLength: 60
+        name:
+          type: string
+          maxLength: 200
+        budgetPeriodId:
+          type: string
+          format: uuid
+        scoringModelId:
+          type: string
+          format: uuid
+        totalBudget:
+          type: number
+          minimum: 0
+        maxProjects:
+          type: integer
+          minimum: 1
+          nullable: true
+        financialSnapshotId:
+          type: string
+          format: uuid
+          nullable: true
+    UpdateScenarioConstraintsRequest:
+      type: object
+      required:
+      - totalBudget
+      properties:
+        totalBudget:
+          type: number
+          minimum: 0
+        maxProjects:
+          type: integer
+          minimum: 1
+          nullable: true
+    AddScenarioItemRequest:
+      type: object
+      required:
+      - projectId
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        selectionFlag:
+          $ref: '#/components/schemas/SelectionFlag'
+        mandatory:
+          type: boolean
+          nullable: true
+        forbidden:
+          type: boolean
+          nullable: true
+    UpdateScenarioItemRequest:
+      type: object
+      properties:
+        selectionFlag:
+          $ref: '#/components/schemas/SelectionFlag'
+        mandatory:
+          type: boolean
+          nullable: true
+        forbidden:
+          type: boolean
+          nullable: true
+    ScenarioItemResponse:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        projectCode:
+          type: string
+        projectTitle:
+          type: string
+        selectionFlag:
+          $ref: '#/components/schemas/SelectionFlag'
+        requestedBudget:
+          type: number
+    ReadinessIssue:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    ReadinessResponse:
+      type: object
+      properties:
+        ready:
+          type: boolean
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadinessIssue'
+    ScenarioListResponse:
+      type: object
+      required: [items, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioResponse'
+        totalCount:
+          type: integer
+          format: int64
+    ScenarioResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        budgetPeriodId:
+          type: string
+          format: uuid
+        scoringModelId:
+          type: string
+          format: uuid
+        financialSnapshotId:
+          type: string
+          format: uuid
+          nullable: true
+        totalBudget:
+          type: number
+        maxProjects:
+          type: integer
+          nullable: true
+        status:
+          $ref: '#/components/schemas/ScenarioStatus'
+        version:
+          type: integer
+          format: int64
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioItemResponse'
+        readiness:
+          allOf:
+          - $ref: '#/components/schemas/ReadinessResponse'
+          nullable: true
+    RunAcceptedResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        scenarioId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/RunStatus'
+    RunItemResponse:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        selected:
+          type: boolean
+        score:
+          type: number
+        cost:
+          type: number
+        selectionReason:
+          type: string
+          nullable: true
+    OptimizationRunResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        scenarioId:
+          type: string
+          format: uuid
+        scenarioVersion:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        algorithmCode:
+          type: string
+        algorithmVersion:
+          type: string
+        objectiveValue:
+          type: number
+          nullable: true
+        budgetUsed:
+          type: number
+          nullable: true
+        inputSha256:
+          type: string
+        errorCode:
+          type: string
+          nullable: true
+        errorMessage:
+          type: string
+          nullable: true
+        queuedAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunItemResponse'
+    ApprovalDecisionRequest:
+      type: object
+      required:
+      - runId
+      - decision
+      - comment
+      properties:
+        runId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum:
+          - APPROVED
+          - REJECTED
+          - RETURNED
+        comment:
+          type: string
+    ApprovalResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        scenarioId:
+          type: string
+          format: uuid
+        runId:
+          type: string
+          format: uuid
+        decision:
+          $ref: '#/components/schemas/ApprovalDecision'
+        comment:
+          type: string
+          nullable: true
+        decidedBy:
+          type: string
+          format: uuid
+          nullable: true
+        assignedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+    ReportLineResponse:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        projectCode:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        departmentCode:
+          type: string
+          nullable: true
+        selectionFlag:
+          type: string
+          nullable: true
+        selected:
+          type: boolean
+        score:
+          type: number
+        cost:
+          type: number
+        selectionReason:
+          type: string
+          nullable: true
+    DepartmentPortfolioSlice:
+      type: object
+      properties:
+        departmentCode:
+          type: string
+        departmentName:
+          type: string
+          nullable: true
+        projectCount:
+          type: integer
+        budgetUsed:
+          type: number
+    PortfolioReportResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        runId:
+          type: string
+          format: uuid
+        scenarioId:
+          type: string
+          format: uuid
+        reportType:
+          type: string
+        fileId:
+          type: string
+          format: uuid
+        sha256:
+          type: string
+        generatedBy:
+          type: string
+          format: uuid
+        generatedAt:
+          type: string
+          format: date-time
+        totalBudget:
+          type: number
+        budgetUsed:
+          type: number
+          nullable: true
+        objectiveValue:
+          type: number
+          nullable: true
+        composition:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLineResponse'
+        excluded:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLineResponse'
+        byDepartment:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepartmentPortfolioSlice'

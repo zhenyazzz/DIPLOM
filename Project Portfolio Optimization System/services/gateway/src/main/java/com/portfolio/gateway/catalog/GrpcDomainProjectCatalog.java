@@ -68,7 +68,12 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
                 .setDescription(text(command.description()))
                 .setDepartmentCode(text(command.departmentCode()))
                 .setOwnerId(text(command.ownerId()))
-                .setRequestedBudget(text(command.requestedBudget()));
+                .setRequestedBudget(text(command.requestedBudget()))
+                .setBusinessCase(text(command.businessCase()))
+                .setPlannedStart(text(command.plannedStart()))
+                .setPlannedFinish(text(command.plannedFinish()))
+                .setRiskCategory(text(command.riskCategory()))
+                .setCurrency(text(command.currency()));
         if (command.goals() != null) {
             command.goals().forEach(goal -> request.addGoals(GoalContribution.newBuilder()
                     .setGoalCode(text(goal.goalCode()))
@@ -194,7 +199,12 @@ public class GrpcDomainProjectCatalog implements DomainProjectCatalog {
                                         UUID.fromString(goal.getGoalId()), goal.getGoalCode(), goal.getGoalName()),
                                 goal.getLevel()))
                         .toList(),
-                view.getStatusReason().isBlank() ? null : view.getStatusReason());
+                view.getStatusReason().isBlank() ? null : view.getStatusReason(),
+                view.getBusinessCase().isBlank() ? null : view.getBusinessCase(),
+                view.getPlannedStart().isBlank() ? null : view.getPlannedStart(),
+                view.getPlannedFinish().isBlank() ? null : view.getPlannedFinish(),
+                view.getRiskCategory().isBlank() ? null : view.getRiskCategory(),
+                view.getCurrency().isBlank() ? null : view.getCurrency());
     }
 
     private static String text(String value) {

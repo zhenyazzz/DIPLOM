@@ -72,6 +72,48 @@ class PortfolioGraphqlHttpTest {
     }
 
     @Test
+    void projectCardExposesBusinessFields() throws Exception {
+        String body = """
+                {"query":"query($id: ID!) { project(id: $id) { businessCase plannedStart plannedFinish riskCategory currency } }","variables":{"id":"%s"}}
+                """.formatted(PORTAL_ID);
+
+        HttpResponse<String> response = post(body);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body())
+                .contains("Снижение нагрузки на операторов")
+                .contains("2026-04-01")
+                .contains("2026-12-01")
+                .contains("MEDIUM")
+                .contains("BYN")
+                .doesNotContain("errors");
+    }
+
+    @Test
+    void projectsSearchAndPageComposeWithSort() throws Exception {
+        HttpResponse<String> searched = post("""
+                {"query":"query { projects(q: \\"LEDGER\\", filter: { status: DRAFT }) { code } }"}
+                """);
+
+        assertThat(searched.statusCode()).isEqualTo(200);
+        assertThat(searched.body()).contains("PRJ-LEDGER").doesNotContain("PRJ-PORTAL").doesNotContain("errors");
+
+        HttpResponse<String> page = post("""
+                {"query":"query { projects(sort: { field: CODE, direction: ASC }, page: 1, size: 1) { code } }"}
+                """);
+
+        assertThat(page.statusCode()).isEqualTo(200);
+        assertThat(page.body()).contains("PRJ-PORTAL").doesNotContain("PRJ-LEDGER").doesNotContain("errors");
+
+        HttpResponse<String> stats = post("""
+                {"query":"query { projectRegistryStats(q: \\"LEDGER\\") { totalCount } }"}
+                """);
+
+        assertThat(stats.statusCode()).isEqualTo(200);
+        assertThat(stats.body()).contains("\"totalCount\":1").doesNotContain("errors");
+    }
+
+    @Test
     void projectsFilterKeepsOnlyDrafts() throws Exception {
         String body = """
                 {"query":"query { projects(filter: { status: DRAFT }) { code } }"}

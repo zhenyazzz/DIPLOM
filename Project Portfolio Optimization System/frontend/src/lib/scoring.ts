@@ -22,6 +22,7 @@ export type ScoringModelWeight = {
   criterionCode: string;
   criterionName: string;
   direction: string;
+  mandatory?: boolean;
   weight: number | string;
   sortOrder: number;
 };
@@ -30,7 +31,11 @@ export type ScoringModel = {
   id: string;
   code: string;
   name: string;
+  description?: string | null;
+  versionNo?: number;
   status: string;
+  method?: string;
+  missingPolicy?: string;
   weights: ScoringModelWeight[];
 };
 
@@ -38,12 +43,38 @@ export type Criterion = {
   id: string;
   code: string;
   name: string;
+  description?: string | null;
   valueType: string;
-  source: string;
+  unit?: string | null;
   direction: string;
+  source: string;
+  normalizationMethod?: string;
+  mandatory?: boolean;
   active: boolean;
   minAllowed?: number | string | null;
   maxAllowed?: number | string | null;
+};
+
+export type CriterionWrite = {
+  code: string;
+  name: string;
+  description?: string | null;
+  valueType: string;
+  unit?: string | null;
+  direction: string;
+  source?: string;
+  normalizationMethod?: string;
+  mandatory?: boolean;
+  minAllowed?: number | null;
+  maxAllowed?: number | null;
+};
+
+export type ModelWeightWrite = {
+  criterionId: string;
+  weight: number;
+  direction?: string;
+  mandatory?: boolean;
+  sortOrder?: number;
 };
 
 export type Assessment = {
@@ -94,6 +125,31 @@ export function listScoringModels(): Promise<ScoringModel[]> {
 
 export function listCriteria(): Promise<Criterion[]> {
   return api<Criterion[]>("/api/v1/criteria");
+}
+
+export function createCriterion(body: CriterionWrite): Promise<Criterion> {
+  return api<Criterion>("/api/v1/criteria", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function updateCriterion(id: string, body: CriterionWrite): Promise<Criterion> {
+  return api<Criterion>(`/api/v1/criteria/${id}`, { method: "PUT", body: JSON.stringify(body) });
+}
+
+export function deactivateCriterion(id: string): Promise<Criterion> {
+  return api<Criterion>(`/api/v1/criteria/${id}/deactivate`, { method: "POST" });
+}
+
+export function createScoringModel(body: {
+  code: string;
+  name: string;
+  description?: string | null;
+  weights: ModelWeightWrite[];
+}): Promise<ScoringModel> {
+  return api<ScoringModel>("/api/v1/scoring-models", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function activateScoringModel(id: string): Promise<ScoringModel> {
+  return api<ScoringModel>(`/api/v1/scoring-models/${id}/activate`, { method: "POST" });
 }
 
 export function listAssessments(projectId: string, modelId: string): Promise<Assessment[]> {

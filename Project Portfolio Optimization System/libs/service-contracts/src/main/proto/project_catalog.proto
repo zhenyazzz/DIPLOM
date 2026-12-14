@@ -39,6 +39,11 @@ message RegisterInitiativeRequest {
   string owner_id = 5;
   string requested_budget = 6;
   repeated GoalContribution goals = 7;
+  string business_case = 8;
+  string planned_start = 9;
+  string planned_finish = 10;
+  string risk_category = 11;
+  string currency = 12;
 }
 
 message GoalContribution {
@@ -67,6 +72,11 @@ message ProjectView {
   string owner_id = 8;
   repeated ProjectGoal goals = 9;
   string status_reason = 10;
+  string business_case = 11;
+  string planned_start = 12;
+  string planned_finish = 13;
+  string risk_category = 14;
+  string currency = 15;
 }
 
 message Department {

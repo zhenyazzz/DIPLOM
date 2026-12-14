@@ -204,7 +204,12 @@ class ProjectRegistrationRulesTaskTest {
                 DEPARTMENT_ID,
                 OWNER_ID,
                 requestedBudget,
-                List.of(new GoalContributionInput(GOAL_ID, 3)));
+                List.of(new GoalContributionInput(GOAL_ID, 3)),
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 
     private static ProjectEntity project(String status) {
@@ -247,6 +252,11 @@ class ProjectRegistrationRulesTaskTest {
                 new DepartmentSummaryResponse(DEPARTMENT_ID, "IT", "Информационные технологии"),
                 OWNER_ID,
                 List.of(),
+                null,
+                null,
+                null,
+                null,
+                null,
                 null);
     }
 }

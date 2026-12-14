@@ -109,7 +109,12 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
                 DEPARTMENTS.get(command.departmentCode()),
                 ownerId,
                 goals,
-                null);
+                null,
+                command.businessCase(),
+                command.plannedStart(),
+                command.plannedFinish(),
+                command.riskCategory(),
+                currencyOf(command.currency()));
         projects.put(snapshot.id(), snapshot);
         return snapshot;
     }
@@ -199,7 +204,12 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
                 current.department(),
                 current.ownerId(),
                 current.goals(),
-                null);
+                null,
+                current.businessCase(),
+                current.plannedStart(),
+                current.plannedFinish(),
+                current.riskCategory(),
+                current.currency());
         projects.put(id, updated);
         return updated;
     }
@@ -286,6 +296,13 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
         return value.setScale(4, RoundingMode.HALF_UP).toPlainString();
     }
 
+    private static String currencyOf(String value) {
+        if (value == null || value.isBlank()) {
+            return "BYN";
+        }
+        return value;
+    }
+
     private static ProjectSnapshot portal() {
         return new ProjectSnapshot(
                 PORTAL_ID,
@@ -297,7 +314,12 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
                 IT,
                 OWNER_ID,
                 List.of(new GoalContributionCard(ALIGN, 5), new GoalContributionCard(VALUE, 3)),
-                null);
+                null,
+                "Снижение нагрузки на операторов",
+                "2026-04-01",
+                "2026-12-01",
+                "MEDIUM",
+                "BYN");
     }
 
     private static ProjectSnapshot ledger() {
@@ -311,6 +333,11 @@ public class StubDomainProjectCatalog implements DomainProjectCatalog {
                 FIN,
                 OWNER_ID,
                 List.of(new GoalContributionCard(RISK, 2), new GoalContributionCard(VALUE, 4)),
-                null);
+                null,
+                null,
+                null,
+                null,
+                null,
+                "BYN");
     }
 }

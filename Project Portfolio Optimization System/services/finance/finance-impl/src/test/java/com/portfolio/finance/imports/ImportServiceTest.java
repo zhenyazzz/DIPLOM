@@ -3,6 +3,7 @@ package com.portfolio.finance.imports;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -22,6 +23,8 @@ import com.portfolio.finance.messaging.FinanceEventPublisher;
 import com.portfolio.finance.messaging.FinancialSnapshotPublished;
 import com.portfolio.finance.npv.NpvCalculator;
 import com.portfolio.finance.parse.CashFlowCsvParser;
+import com.portfolio.finance.parse.CashFlowXlsxParser;
+import com.portfolio.finance.support.XlsxSheets;
 import com.portfolio.finance.snapshot.CashFlowEntity;
 import com.portfolio.finance.snapshot.CashFlowRepository;
 import com.portfolio.finance.snapshot.FinancialSnapshotEntity;
@@ -87,6 +90,7 @@ class ImportServiceTest {
                 security,
                 events,
                 new CashFlowCsvParser(),
+                new CashFlowXlsxParser(),
                 new NpvCalculator(),
                 projectLookup);
         lenient().when(projectLookup.resolveCodes(any())).thenReturn(Map.of(PROJECT_CODE, PROJECT));
@@ -108,6 +112,77 @@ class ImportServiceTest {
         assertThat(response.rowCount()).isEqualTo(2);
         assertThat(response.errorCount()).isZero();
         verify(events, never()).importFailed(any(), any(), any());
+    }
+
+    @Test
+    void createStoresXlsxInFtsWithoutPublishing() {
+        when(security.requireUserId()).thenReturn(USER);
+        when(files.upload(any(), any(), any(), any(), any())).thenReturn(storedFile());
+        when(sessions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        byte[] xlsx = XlsxSheets.sheet(new Object[][] {
+            {"project_code", "period_index", "amount"},
+            {PROJECT_CODE, 0, -100},
+            {PROJECT_CODE, 1, 110}
+        });
+
+        ImportSessionResponse response = service.create(
+                new MockMultipartFile(
+                        "file",
+                        "flows.xlsx",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        xlsx),
+                null);
+
+        assertThat(response.status()).isEqualTo(ImportStatus.READY_FOR_REVIEW);
+        assertThat(response.publishedSnapshotId()).isNull();
+        assertThat(response.rowCount()).isEqualTo(2);
+        assertThat(response.errorCount()).isZero();
+        verify(files)
+                .upload(
+                        eq("IMPORTS"),
+                        eq("flows.xlsx"),
+                        eq("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+                        any(),
+                        eq(USER.toString()));
+        verify(snapshots, never()).save(any());
+        verify(events, never()).snapshotPublished(any());
+    }
+
+    @Test
+    void createAcceptsXlsxExtensionWhenContentTypeIsGeneric() {
+        when(security.requireUserId()).thenReturn(USER);
+        when(files.upload(any(), any(), any(), any(), any())).thenReturn(storedFile());
+        when(sessions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        byte[] xlsx = XlsxSheets.sheet(new Object[][] {
+            {"period_index", "amount", "project_code"},
+            {0, "-100.50", PROJECT_CODE}
+        });
+
+        ImportSessionResponse response = service.create(
+                new MockMultipartFile("file", "C:\\in\\flows.XLSX", "application/octet-stream", xlsx), null);
+
+        assertThat(response.status()).isEqualTo(ImportStatus.READY_FOR_REVIEW);
+        assertThat(response.rowCount()).isEqualTo(1);
+        assertThat(response.errors()).isEmpty();
+        verify(files)
+                .upload(
+                        eq("IMPORTS"),
+                        eq("flows.XLSX"),
+                        eq("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+                        any(),
+                        eq(USER.toString()));
+    }
+
+    @Test
+    void createRejectsNonSpreadsheetContentType() {
+        when(security.requireUserId()).thenReturn(USER);
+
+        assertThatThrownBy(() -> service.create(
+                        new MockMultipartFile("file", "flows.xlsx", "image/png", new byte[] {'P', 'K', 3, 4}), null))
+                .isInstanceOf(FinanceException.class)
+                .extracting("status", "code")
+                .containsExactly(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "CONTENT_TYPE_NOT_ALLOWED");
+        verify(files, never()).upload(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -148,6 +223,30 @@ class ImportServiceTest {
         verify(events).snapshotPublished(published.capture());
         assertThat(published.getValue().id()).isEqualTo(response.id());
         assertThat(published.getValue().sha256()).isEqualTo(SHA);
+    }
+
+    @Test
+    void publishXlsxWritesImmutableSnapshot() {
+        when(security.requireUserId()).thenReturn(USER);
+        ImportSessionEntity session = readySession();
+        when(sessions.findForUpdate(session.getId())).thenReturn(Optional.of(session));
+        byte[] xlsx = XlsxSheets.sheet(new Object[][] {
+            {"project_code", "period_index", "amount"},
+            {PROJECT_CODE, 0, -100},
+            {PROJECT_CODE, 1, 110}
+        });
+        when(files.download(FILE.toString()))
+                .thenReturn(content(xlsx, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "flows.xlsx"));
+        when(snapshots.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(cashFlows.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        SnapshotResponse response = service.publish(session.getId(), new PublishImportRequest(new BigDecimal("0.10"), "xlsx"));
+
+        assertThat(session.getStatus()).isEqualTo(ImportStatus.PUBLISHED);
+        assertThat(session.getPublishedSnapshotId()).isEqualTo(response.id());
+        assertThat(response.npv()).isEqualByComparingTo("0.0000");
+        assertThat(response.projects()).hasSize(1);
+        verify(events).snapshotPublished(any());
     }
 
     @Test
@@ -210,8 +309,20 @@ class ImportServiceTest {
     }
 
     private static FileContent content(byte[] bytes) {
+        return content(bytes, "text/csv", "flows.csv");
+    }
+
+    private static FileContent content(byte[] bytes, String contentType, String name) {
         return FileContent.newBuilder()
-                .setMetadata(storedFile())
+                .setMetadata(FileMetadata.newBuilder()
+                        .setId(FILE.toString())
+                        .setSha256(SHA)
+                        .setBucket("IMPORTS")
+                        .setOriginalName(name)
+                        .setContentType(contentType)
+                        .setSize(bytes.length)
+                        .setOwnerId(USER.toString())
+                        .build())
                 .setContent(ByteString.copyFrom(bytes))
                 .build();
     }

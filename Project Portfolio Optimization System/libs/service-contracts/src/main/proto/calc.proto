@@ -46,9 +46,17 @@ message BinaryItem {
   bool forbidden = 5;
 }
 
+message BinaryLink {
+  string from_id = 1;
+  string to_id = 2;
+  string link_type = 3;
+}
+
 message OptimizeBinaryRequest {
   string budget = 1;
   repeated BinaryItem items = 2;
+  optional int32 max_projects = 3;
+  repeated BinaryLink links = 4;
 }
 
 message OptimizeBinaryResponse {

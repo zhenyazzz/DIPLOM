@@ -23,12 +23,17 @@ public class PortfolioQueryController {
     }
 
     @QueryMapping
-    public List<ProjectCard> projects(@Argument ProjectFilter filter, @Argument ProjectSort sort) {
-        return queries.projects(filter, sort);
+    public List<ProjectCard> projects(
+            @Argument ProjectFilter filter,
+            @Argument ProjectSort sort,
+            @Argument String q,
+            @Argument Integer page,
+            @Argument Integer size) {
+        return queries.projects(filter, sort, q, page, size);
     }
 
     @QueryMapping
-    public ProjectRegistryStats projectRegistryStats(@Argument ProjectFilter filter) {
-        return queries.projectRegistryStats(filter);
+    public ProjectRegistryStats projectRegistryStats(@Argument ProjectFilter filter, @Argument String q) {
+        return queries.projectRegistryStats(filter, q);
     }
 }

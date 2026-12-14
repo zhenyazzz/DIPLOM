@@ -208,6 +208,73 @@ class ScoreCalculationServiceTest {
     }
 
     @Test
+    void missingMandatoryAssessmentExcludesOnlyThatProject() {
+        stubActiveModel();
+        ModelWeightEntity risk = weight(RISK_ID, "0.40", 1);
+        ModelWeightEntity fit = weight(FIT_ID, "0.60", 2);
+        when(weights.findByIdModelIdOrderBySortOrderAsc(MODEL_ID)).thenReturn(List.of(risk, fit));
+        when(criteria.findAllById(any())).thenReturn(List.of(
+                criterion(RISK_ID, "RISK", "MIN", true),
+                criterion(FIT_ID, "STRATEGIC_FIT", "MAX", false)));
+        when(projects.existsById(any())).thenReturn(true);
+        when(assessments.findByModelIdAndProjectIdInAndStatusIn(eq(MODEL_ID), any(), any()))
+                .thenReturn(List.of(
+                        assessment(PROJECT_A, RISK_ID, "9", AssessmentStatuses.SUBMITTED, Instant.parse("2026-01-01T00:00:00Z")),
+                        assessment(PROJECT_A, FIT_ID, "4", AssessmentStatuses.SUBMITTED, Instant.parse("2026-01-01T00:00:00Z")),
+                        assessment(PROJECT_B, FIT_ID, "8", AssessmentStatuses.SUBMITTED, Instant.parse("2026-01-01T00:00:00Z"))));
+        when(calcClient.score(any())).thenAnswer(invocation -> scoredLikeRequest(invocation.getArgument(0)));
+        when(scores.findByProjectIdAndModelIdAndInputFingerprint(any(), eq(MODEL_ID), any())).thenReturn(Optional.empty());
+        when(scores.save(any(ProjectScoreEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        List<ProjectScoreResponse> result = service.calculate(
+                new CalculateScoresRequest(MODEL_ID, List.of(PROJECT_A, PROJECT_B)));
+
+        ArgumentCaptor<SawRequest> sent = ArgumentCaptor.forClass(SawRequest.class);
+        verify(calcClient).score(sent.capture());
+        SawRequest request = sent.getValue();
+        assertThat(request.getAlternativesCount()).isEqualTo(1);
+        assertThat(request.getAlternatives(0).getId()).isEqualTo(PROJECT_A.toString());
+        assertThat(request.getAlternatives(0).getValuesList()).containsExactly("9", "4");
+        assertThat(request.getCriteriaCount()).isEqualTo(2);
+        assertThat(sumWeights(request)).isEqualByComparingTo("1");
+        assertThat(result).singleElement().satisfies(score -> assertThat(score.projectId()).isEqualTo(PROJECT_A));
+        verify(scores, never()).clearCurrent(eq(PROJECT_B), any());
+    }
+
+    @Test
+    void missingOptionalAssessmentDoesNotExcludeProjectOrSubstituteZero() {
+        stubActiveModel();
+        ModelWeightEntity risk = weight(RISK_ID, "0.40", 1);
+        ModelWeightEntity fit = weight(FIT_ID, "0.60", 2);
+        when(weights.findByIdModelIdOrderBySortOrderAsc(MODEL_ID)).thenReturn(List.of(risk, fit));
+        when(criteria.findAllById(any())).thenReturn(List.of(
+                criterion(RISK_ID, "RISK", "MIN", true),
+                criterion(FIT_ID, "STRATEGIC_FIT", "MAX", false)));
+        when(projects.existsById(any())).thenReturn(true);
+        when(assessments.findByModelIdAndProjectIdInAndStatusIn(eq(MODEL_ID), any(), any()))
+                .thenReturn(List.of(
+                        assessment(PROJECT_A, RISK_ID, "9", AssessmentStatuses.SUBMITTED, Instant.parse("2026-01-01T00:00:00Z")),
+                        assessment(PROJECT_B, RISK_ID, "3", AssessmentStatuses.ACCEPTED, Instant.parse("2026-01-02T00:00:00Z"))));
+        when(calcClient.score(any())).thenAnswer(invocation -> scoredLikeRequest(invocation.getArgument(0)));
+        when(scores.findByProjectIdAndModelIdAndInputFingerprint(any(), eq(MODEL_ID), any())).thenReturn(Optional.empty());
+        when(scores.save(any(ProjectScoreEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        List<ProjectScoreResponse> result = service.calculate(
+                new CalculateScoresRequest(MODEL_ID, List.of(PROJECT_A, PROJECT_B)));
+
+        ArgumentCaptor<SawRequest> sent = ArgumentCaptor.forClass(SawRequest.class);
+        verify(calcClient).score(sent.capture());
+        SawRequest request = sent.getValue();
+        assertThat(request.getCriteriaCount()).isEqualTo(1);
+        assertThat(request.getCriteria(0).getCode()).isEqualTo("RISK");
+        assertThat(request.getCriteria(0).getWeight()).isEqualTo("1");
+        assertThat(request.getAlternativesCount()).isEqualTo(2);
+        assertThat(request.getAlternatives(0).getValuesList()).containsExactly("9");
+        assertThat(request.getAlternatives(1).getValuesList()).containsExactly("3");
+        assertThat(result).extracting(ProjectScoreResponse::projectId).containsExactly(PROJECT_A, PROJECT_B);
+    }
+
+    @Test
     void inactiveModelIsRejectedBeforeCalc() {
         ScoringModelEntity model = activeModel();
         model.setStatus("DRAFT");
@@ -400,6 +467,26 @@ class ScoreCalculationServiceTest {
         entity.setSubmittedAt(submittedAt);
         entity.setUpdatedAt(submittedAt);
         return entity;
+    }
+
+    private static BigDecimal sumWeights(SawRequest request) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (int index = 0; index < request.getCriteriaCount(); index++) {
+            sum = sum.add(new BigDecimal(request.getCriteria(index).getWeight()));
+        }
+        return sum;
+    }
+
+    private static SawResponse scoredLikeRequest(SawRequest request) {
+        SawResponse.Builder builder = SawResponse.newBuilder();
+        for (SawAlternative alternative : request.getAlternativesList()) {
+            SawScore.Builder score = SawScore.newBuilder().setId(alternative.getId()).setScore("1");
+            for (int index = 0; index < request.getCriteriaCount(); index++) {
+                score.addContributions("1");
+            }
+            builder.addScores(score.build());
+        }
+        return builder.build();
     }
 
     private static SawResponse sawResponse(SawRequest request) {

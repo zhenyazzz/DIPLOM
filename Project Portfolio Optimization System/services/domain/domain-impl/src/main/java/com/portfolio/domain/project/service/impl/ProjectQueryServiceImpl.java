@@ -14,12 +14,14 @@ import com.portfolio.domain.project.entity.ProjectGoalEntity;
 import com.portfolio.domain.project.repository.ProjectGoalRepository;
 import com.portfolio.domain.project.repository.ProjectRepository;
 import com.portfolio.domain.project.service.ProjectQueryService;
+import com.portfolio.domain.project.support.ProjectCurrency;
 import com.portfolio.domain.project.support.ProjectStatuses;
 import com.portfolio.domain.reference.entity.DepartmentEntity;
 import com.portfolio.domain.reference.entity.StrategicGoalEntity;
 import com.portfolio.domain.reference.repository.StrategicGoalRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -50,7 +52,7 @@ public class ProjectQueryServiceImpl implements ProjectQueryService {
     }
 
     public List<ProjectCardResponse> list(ProjectListQuery query) {
-        return toCards(sort(loadFiltered(query), query));
+        return toCards(page(sort(loadFiltered(query), query), query));
     }
 
     public ProjectRegistryStatsResponse stats(ProjectListQuery query) {
@@ -107,6 +109,10 @@ public class ProjectQueryServiceImpl implements ProjectQueryService {
         if (effective.maxBudget() != null) {
             stream = stream.filter(project -> project.getRequestedBudget().compareTo(effective.maxBudget()) <= 0);
         }
+        if (effective.q() != null && !effective.q().isBlank()) {
+            String needle = effective.q().trim().toLowerCase(Locale.ROOT);
+            stream = stream.filter(project -> contains(project.getCode(), needle) || contains(project.getTitle(), needle));
+        }
         List<ProjectEntity> filtered = stream.toList();
         return filterByGoalCode(filtered, effective.goalCode());
     }
@@ -153,6 +159,31 @@ public class ProjectQueryServiceImpl implements ProjectQueryService {
             comparator = comparator.reversed();
         }
         return found.stream().sorted(comparator).toList();
+    }
+
+    private static List<ProjectEntity> page(List<ProjectEntity> sorted, ProjectListQuery query) {
+        if (query == null || (query.page() == null && query.size() == null)) {
+            return sorted;
+        }
+        int resolvedPage = query.page() == null ? 0 : query.page();
+        int resolvedSize = query.size() == null ? 20 : query.size();
+        if (resolvedPage < 0) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Page must be zero or greater");
+        }
+        if (resolvedSize < 1 || resolvedSize > 200) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Size must be between 1 and 200");
+        }
+        long from = (long) resolvedPage * resolvedSize;
+        if (from >= sorted.size()) {
+            return List.of();
+        }
+        int start = (int) from;
+        int end = (int) Math.min(from + resolvedSize, sorted.size());
+        return sorted.subList(start, end).stream().toList();
+    }
+
+    private static boolean contains(String value, String needle) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(needle);
     }
 
     private static Set<String> resolveStatuses(ProjectListQuery query) {
@@ -224,6 +255,11 @@ public class ProjectQueryServiceImpl implements ProjectQueryService {
                 new DepartmentSummaryResponse(department.getId(), department.getCode(), department.getName()),
                 project.getOwnerId(),
                 contributions,
-                project.getStatusReason());
+                project.getStatusReason(),
+                project.getBusinessCase(),
+                project.getPlannedStart(),
+                project.getPlannedFinish(),
+                project.getRiskCategory(),
+                ProjectCurrency.CODE);
     }
 }

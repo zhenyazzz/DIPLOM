@@ -3,6 +3,7 @@ package com.portfolio.calc.grpc;
 import com.portfolio.calc.binary.BinaryOptimizer;
 import com.portfolio.calc.saw.SawScorer;
 import com.portfolio.contracts.calc.BinaryItem;
+import com.portfolio.contracts.calc.BinaryLink;
 import com.portfolio.contracts.calc.CalcServiceGrpc;
 import com.portfolio.contracts.calc.OptimizeBinaryRequest;
 import com.portfolio.contracts.calc.OptimizeBinaryResponse;
@@ -55,7 +56,13 @@ public class CalcGrpcService extends CalcServiceGrpc.CalcServiceImplBase {
                         item.getMandatory(),
                         item.getForbidden()));
             }
-            BinaryOptimizer.Result result = BinaryOptimizer.optimize(decimal(request.getBudget(), "budget"), items);
+            List<BinaryOptimizer.Link> links = new ArrayList<>();
+            for (BinaryLink link : request.getLinksList()) {
+                links.add(new BinaryOptimizer.Link(link.getFromId(), link.getToId(), link.getLinkType()));
+            }
+            Integer maxProjects = request.hasMaxProjects() ? request.getMaxProjects() : null;
+            BinaryOptimizer.Result result = BinaryOptimizer.optimize(
+                    decimal(request.getBudget(), "budget"), items, maxProjects, links);
             responseObserver.onNext(OptimizeBinaryResponse.newBuilder()
                     .setStatus(result.status())
                     .setObjective(result.objective().toPlainString())

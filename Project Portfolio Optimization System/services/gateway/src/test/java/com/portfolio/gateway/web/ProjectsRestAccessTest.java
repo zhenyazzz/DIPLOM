@@ -60,6 +60,20 @@ class ProjectsRestAccessTest {
     }
 
     @Test
+    void operationMapsUpdateDeleteAndLinks() {
+        assertThat(ProjectsRestAccess.operation("PUT", "/api/v1/projects/x")).contains("updateProject");
+        assertThat(ProjectsRestAccess.operation("DELETE", "/api/v1/projects/x")).contains("deleteProject");
+        assertThat(ProjectsRestAccess.operation("GET", "/api/v1/projects/x/links")).contains("projectLinks");
+        assertThat(ProjectsRestAccess.operation("POST", "/api/v1/projects/x/links")).contains("addProjectLink");
+        assertThat(ProjectsRestAccess.operation("DELETE", "/api/v1/projects/x/links/y")).contains("removeProjectLink");
+        assertThat(ProjectsRestAccess.isAllowed("PUT", "/api/v1/projects/x", "INITIATOR")).isTrue();
+        assertThat(ProjectsRestAccess.isAllowed("PUT", "/api/v1/projects/x", "EXPERT_ANALYST")).isFalse();
+        assertThat(ProjectsRestAccess.isAllowed("DELETE", "/api/v1/projects/x", "ADMIN")).isTrue();
+        assertThat(ProjectsRestAccess.isAllowed("DELETE", "/api/v1/projects/x", "INITIATOR")).isFalse();
+        assertThat(ProjectsRestAccess.isAllowed("GET", "/api/v1/projects/x/links", "DECISION_MAKER")).isTrue();
+    }
+
+    @Test
     void operationReturnsEmptyOptionalType() {
         Optional<String> missing = ProjectsRestAccess.operation("DELETE", "/api/v1/projects");
         assertThat(missing).isInstanceOf(Optional.class).isEmpty();

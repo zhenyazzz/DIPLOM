@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { motion } from "motion/react";
+import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/ui/Button";
+import { ModelAdmin } from "../components/scoring/ModelAdmin";
 import { ScoreRanking, type RankedScore } from "../components/scoring/ScoreRanking";
 import { graphql } from "../lib/api";
 import { humanError } from "../lib/errors";
@@ -58,6 +60,9 @@ function contributionOf(score: ProjectScore, code: string) {
 }
 
 export function ScoringPage() {
+  const { user } = useAuth();
+  const canManage =
+    user?.role === "EXPERT_ANALYST" || user?.role === "DECISION_MAKER" || user?.role === "ADMIN";
   const [scores, setScores] = useState<RankedDetail[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -170,6 +175,12 @@ export function ScoringPage() {
           <ScoreRanking scores={scores} loading={loading} />
         )}
       </motion.section>
+
+      {canManage && (
+        <motion.section variants={fadeUp} className="mt-5 rounded-xl border border-hairline bg-panel px-4 py-5 sm:px-6">
+          <ModelAdmin onChanged={load} />
+        </motion.section>
+      )}
 
       {scores.length > 0 && (
         <motion.section variants={fadeUp} className="mt-5 overflow-hidden rounded-xl border border-hairline bg-panel">

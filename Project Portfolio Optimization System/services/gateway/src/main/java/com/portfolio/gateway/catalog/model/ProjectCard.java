@@ -13,4 +13,9 @@ public record ProjectCard(
         DepartmentCard department,
         List<GoalContributionCard> goals,
         ParticipantCard initiator,
-        String statusReason) {}
+        String statusReason,
+        String businessCase,
+        String plannedStart,
+        String plannedFinish,
+        String riskCategory,
+        String currency) {}

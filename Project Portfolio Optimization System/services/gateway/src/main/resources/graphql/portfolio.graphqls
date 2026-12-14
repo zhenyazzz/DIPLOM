@@ -50,6 +50,11 @@ input RegisterInitiativeInput {
     ownerId: ID!
     requestedBudget: String!
     goals: [GoalContributionInput!]!
+    businessCase: String
+    plannedStart: String
+    plannedFinish: String
+    riskCategory: String
+    currency: String
 }
 
 """Вклад инициативы в стратегическую цель."""
@@ -82,9 +87,9 @@ type Query {
     """Карточка одной инициативы вместе с подразделением, целями и инициатором."""
     project(id: ID!): ProjectCard!
     """Реестр инициатив. Чтение не меняет статус и не запускает оценку."""
-    projects(filter: ProjectFilter, sort: ProjectSort): [ProjectCard!]!
+    projects(filter: ProjectFilter, sort: ProjectSort, q: String, page: Int, size: Int): [ProjectCard!]!
     """Сводка реестра: число карточек, статусы и запрошенный бюджет."""
-    projectRegistryStats(filter: ProjectFilter): ProjectRegistryStats!
+    projectRegistryStats(filter: ProjectFilter, q: String): ProjectRegistryStats!
 }
 
 type Mutation {
@@ -120,6 +125,11 @@ type ProjectCard {
     department: Department!
     goals: [GoalContribution!]!
     initiator: Participant
+    businessCase: String
+    plannedStart: String
+    plannedFinish: String
+    riskCategory: String
+    currency: String
 }
 
 type Department {

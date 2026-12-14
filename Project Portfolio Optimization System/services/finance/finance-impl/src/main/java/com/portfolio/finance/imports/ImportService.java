@@ -16,6 +16,7 @@ import com.portfolio.finance.messaging.FinanceEventPublisher;
 import com.portfolio.finance.messaging.FinancialSnapshotPublished;
 import com.portfolio.finance.npv.NpvCalculator;
 import com.portfolio.finance.parse.CashFlowCsvParser;
+import com.portfolio.finance.parse.CashFlowXlsxParser;
 import com.portfolio.finance.parse.ParseResult;
 import com.portfolio.finance.parse.ParsedCashFlow;
 import com.portfolio.finance.parse.RowError;
@@ -33,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,6 +48,11 @@ import org.springframework.web.multipart.MultipartFile;
 public class ImportService {
 
     private static final String IMPORTS_BUCKET = "IMPORTS";
+    private static final String CSV_TYPE = "text/csv";
+    private static final String CSV_ALT_TYPE = "application/csv";
+    private static final String XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private static final Set<String> XLSX_EXTENSION_TYPES = Set.of(
+            "", "application/octet-stream", "application/zip", "application/vnd.ms-excel");
 
     private final FtsFileClient files;
     private final ImportSessionRepository sessions;
@@ -54,7 +61,8 @@ public class ImportService {
     private final CashFlowRepository cashFlows;
     private final SecuritySupport security;
     private final FinanceEventPublisher events;
-    private final CashFlowCsvParser parser;
+    private final CashFlowCsvParser csvParser;
+    private final CashFlowXlsxParser xlsxParser;
     private final NpvCalculator npv;
     private final DomainProjectLookup projectLookup;
 
@@ -80,11 +88,13 @@ public class ImportService {
             throw FinanceException.emptyFile();
         }
         String contentType = contentType(file);
-        if (!"text/csv".equals(contentType) && !"application/csv".equals(contentType)) {
+        if (!CSV_TYPE.equals(contentType) && !CSV_ALT_TYPE.equals(contentType) && !XLSX_TYPE.equals(contentType)) {
             throw FinanceException.unsupportedMedia(contentType);
         }
-        FileMetadata stored = files.upload(IMPORTS_BUCKET, fileName(file), "text/csv", bytes, userId.toString());
-        ParseResult parsed = withResolvedProjects(parser.parse(bytes));
+        String storedType = XLSX_TYPE.equals(contentType) ? XLSX_TYPE : CSV_TYPE;
+        FileMetadata stored =
+                files.upload(IMPORTS_BUCKET, fileName(file, contentType), storedType, bytes, userId.toString());
+        ParseResult parsed = withResolvedProjects(parseStored(bytes, storedType));
         Instant now = Instant.now();
         ImportSessionEntity session = new ImportSessionEntity();
         session.setId(UUID.randomUUID());
@@ -136,8 +146,9 @@ public class ImportService {
         if (!ImportStatus.READY_FOR_REVIEW.equals(session.getStatus())) {
             throw FinanceException.notPublishable(session.getStatus());
         }
-        byte[] bytes = downloadVerified(session);
-        ParseResult parsed = withResolvedProjects(parser.parse(bytes));
+        FileContent content = downloadVerified(session);
+        byte[] bytes = content.getContent().toByteArray();
+        ParseResult parsed = withResolvedProjects(parseStored(bytes, content.getMetadata().getContentType()));
         if (parsed.failed() || parsed.rows().isEmpty() || !parsed.errors().isEmpty()) {
             throw FinanceException.notPublishable(session.getStatus());
         }
@@ -206,13 +217,21 @@ public class ImportService {
                 .orElseThrow(() -> FinanceException.snapshotNotFound(session.getPublishedSnapshotId()));
     }
 
-    private byte[] downloadVerified(ImportSessionEntity session) {
+    private FileContent downloadVerified(ImportSessionEntity session) {
         FileContent content = files.download(session.getFileId().toString());
         String actual = content.getMetadata().getSha256();
         if (actual == null || !actual.equalsIgnoreCase(session.getSha256())) {
             throw FinanceException.fileMismatch();
         }
-        return content.getContent().toByteArray();
+        return content;
+    }
+
+    private ParseResult parseStored(byte[] bytes, String contentType) {
+        String type = normalizeType(contentType);
+        if (XLSX_TYPE.equals(type) || (XLSX_EXTENSION_TYPES.contains(type) && looksLikeXlsx(bytes))) {
+            return xlsxParser.parse(bytes);
+        }
+        return csvParser.parse(bytes);
     }
 
     private List<ImportSessionResponse> toSessions(List<ImportSessionEntity> found) {
@@ -373,9 +392,22 @@ public class ImportService {
     }
 
     private static String contentType(MultipartFile file) {
-        String raw = file.getContentType();
+        String normalized = normalizeType(file.getContentType());
+        if (XLSX_TYPE.equals(normalized)) {
+            return XLSX_TYPE;
+        }
+        if (XLSX_EXTENSION_TYPES.contains(normalized) && hasExtension(file, ".xlsx")) {
+            return XLSX_TYPE;
+        }
+        if (normalized.isEmpty() && hasExtension(file, ".csv")) {
+            return CSV_TYPE;
+        }
+        return normalized;
+    }
+
+    private static String normalizeType(String raw) {
         if (raw == null || raw.isBlank()) {
-            return fileName(file).toLowerCase(Locale.ROOT).endsWith(".csv") ? "text/csv" : "";
+            return "";
         }
         String type = raw.toLowerCase(Locale.ROOT).trim();
         int separator = type.indexOf(';');
@@ -385,14 +417,34 @@ public class ImportService {
         return type;
     }
 
-    private static String fileName(MultipartFile file) {
+    private static boolean hasExtension(MultipartFile file, String extension) {
+        return baseName(file).toLowerCase(Locale.ROOT).endsWith(extension);
+    }
+
+    private static String baseName(MultipartFile file) {
         String name = file.getOriginalFilename();
         if (name == null || name.isBlank()) {
-            return "import.csv";
+            return "";
         }
         int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
         String base = slash >= 0 ? name.substring(slash + 1) : name;
-        return base.isBlank() ? "import.csv" : base;
+        return base.strip();
+    }
+
+    private static String fileName(MultipartFile file, String contentType) {
+        String base = baseName(file);
+        if (base.isEmpty()) {
+            return XLSX_TYPE.equals(contentType) ? "import.xlsx" : "import.csv";
+        }
+        return base;
+    }
+
+    private static boolean looksLikeXlsx(byte[] bytes) {
+        return bytes.length >= 4
+                && bytes[0] == 'P'
+                && bytes[1] == 'K'
+                && (bytes[2] & 0xFF) == 0x03
+                && (bytes[3] & 0xFF) == 0x04;
     }
 
     private static String blankToNull(String value) {

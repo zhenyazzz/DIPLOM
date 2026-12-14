@@ -31,6 +31,8 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -130,7 +132,12 @@ public class ProjectCatalogGrpcService extends ProjectCatalogServiceGrpc.Project
                 department.getId(),
                 uuid(request.getOwnerId()),
                 money(request.getRequestedBudget(), true),
-                contributions);
+                contributions,
+                blankToNull(request.getBusinessCase()),
+                date(request.getPlannedStart()),
+                date(request.getPlannedFinish()),
+                blankToNull(request.getRiskCategory()),
+                blankToNull(request.getCurrency()));
     }
 
     private static ProjectListQuery query(ProjectFilter filter) {
@@ -142,6 +149,9 @@ public class ProjectCatalogGrpcService extends ProjectCatalogServiceGrpc.Project
                 money(filter.getMaxBudget(), false),
                 blankToNull(filter.getGoalCode()),
                 filter.getExcludeArchived(),
+                null,
+                null,
+                null,
                 null,
                 null);
     }
@@ -156,6 +166,11 @@ public class ProjectCatalogGrpcService extends ProjectCatalogServiceGrpc.Project
                 .setRequestedBudget(card.requestedBudget().toPlainString())
                 .setOwnerId(card.ownerId().toString())
                 .setStatusReason(card.statusReason() == null ? "" : card.statusReason())
+                .setBusinessCase(card.businessCase() == null ? "" : card.businessCase())
+                .setPlannedStart(card.plannedStart() == null ? "" : card.plannedStart().toString())
+                .setPlannedFinish(card.plannedFinish() == null ? "" : card.plannedFinish().toString())
+                .setRiskCategory(card.riskCategory() == null ? "" : card.riskCategory())
+                .setCurrency(card.currency() == null ? "" : card.currency())
                 .setDepartment(Department.newBuilder()
                         .setId(card.department().id().toString())
                         .setCode(card.department().code())
@@ -243,5 +258,17 @@ public class ProjectCatalogGrpcService extends ProjectCatalogServiceGrpc.Project
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value;
+    }
+
+    private static LocalDate date(String raw) {
+        String value = blankToNull(raw);
+        if (value == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException ex) {
+            throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_DATE", "Date must be ISO-8601");
+        }
     }
 }

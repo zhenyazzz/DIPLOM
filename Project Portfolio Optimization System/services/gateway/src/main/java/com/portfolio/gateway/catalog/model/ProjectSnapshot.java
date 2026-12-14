@@ -13,4 +13,9 @@ public record ProjectSnapshot(
         DepartmentCard department,
         UUID ownerId,
         List<GoalContributionCard> goals,
-        String statusReason) {}
+        String statusReason,
+        String businessCase,
+        String plannedStart,
+        String plannedFinish,
+        String riskCategory,
+        String currency) {}

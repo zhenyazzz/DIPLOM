@@ -33,7 +33,12 @@ public class PortfolioCommandService {
                 input.departmentCode(),
                 claims.subject().toString(),
                 input.requestedBudget(),
-                input.goals());
+                input.goals(),
+                input.businessCase(),
+                input.plannedStart(),
+                input.plannedFinish(),
+                input.riskCategory(),
+                input.currency());
         return toCard(projects.register(owned));
     }
 
@@ -106,7 +111,12 @@ public class PortfolioCommandService {
                 snapshot.department(),
                 goals,
                 initiator,
-                snapshot.statusReason());
+                snapshot.statusReason(),
+                snapshot.businessCase(),
+                snapshot.plannedStart(),
+                snapshot.plannedFinish(),
+                snapshot.riskCategory(),
+                snapshot.currency());
     }
 
     private static UUID parseId(String rawId) {

@@ -1,54 +1,65 @@
 @import "tailwindcss";
 
-/*
-  Claude / Anthropic visual language
-  Source of truth (verified):
-  - anthropic.com live CSS: gray-050…950, clay-primary #d97757
-  - Claude MCP design guidelines: background/text/border/radius tokens
-*/
+@keyframes ambient-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(14px, -22px, 0);
+  }
+  50% {
+    transform: translate3d(-10px, -14px, 0);
+  }
+  75% {
+    transform: translate3d(8px, -26px, 0);
+  }
+}
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Surfaces — Anthropic gray scale */
-  --theme-black: #faf9f5; /* gray-050 canvas */
-  --theme-ink: #ffffff; /* elevated / scene chrome */
-  --theme-panel: #ffffff; /* cards / primary surface */
-  --theme-panel-2: #f5f4ed; /* gray-100 secondary */
+  --theme-black: #faf9f5;
+  --theme-ink: #ffffff;
+  --theme-panel: #ffffff;
+  --theme-panel-2: #f3f1e9;
 
-  /* Borders — Claude MCP: #1F1E1D @ 15% / 30% */
-  --theme-hairline: rgb(31 30 29 / 0.15);
-  --theme-hairline-strong: rgb(31 30 29 / 0.3);
+  --theme-hairline: rgb(31 30 29 / 0.16);
+  --theme-hairline-strong: rgb(31 30 29 / 0.28);
   --theme-border-width: 0.5px;
 
-  /* Text — MCP primary / secondary / tertiary */
-  --theme-mute: #73726c; /* gray-550 tertiary */
-  --theme-dim: #3d3d3a; /* gray-700 secondary */
-  --theme-paper: #141413; /* gray-950 primary */
+  --theme-mute: #6a6963;
+  --theme-dim: #333330;
+  --theme-paper: #141413;
 
-  /* Semantic + brand */
-  --theme-signal: #788c5d; /* olive */
-  --theme-accent: #d97757; /* clay-primary */
+  --theme-signal: #5f7f3f;
+  --theme-accent: #d97757;
   --theme-accent-ink: #faf9f5;
   --theme-accent-soft: #f3e7df;
-  --theme-accent-press: #c6613f; /* clay-interactive */
+  --theme-accent-press: #c6613f;
   --theme-amber: #b58a3c;
   --theme-reject: #a73d39;
 
-  /* CTA — inverse surface */
   --theme-cta: #141413;
   --theme-cta-fg: #faf9f5;
   --theme-cta-hover: #3d3d3a;
 
   --theme-overlay: rgb(20 20 19 / 0.45);
   --theme-scene-bg: #faf9f5;
-  --theme-scene-grid: #d1cfc5; /* gray-300 */
-  --theme-scene-grid-dim: #e8e6dc; /* gray-200 */
+  --theme-scene-grid: #d1cfc5;
+  --theme-scene-grid-dim: #e8e6dc;
   --theme-scroll: rgb(31 30 29 / 0.18);
 
-  --theme-shadow-card: 0 1px 2px rgb(0 0 0 / 0.05);
-  --theme-shadow-elev: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --theme-shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 18px -14px rgb(0 0 0 / 0.14);
+  --theme-shadow-elev: 0 8px 22px -12px rgb(0 0 0 / 0.16), 0 3px 8px -3px rgb(0 0 0 / 0.08);
+  --theme-shadow-glow: 0 0 0 1px rgb(217 119 87 / 0.25), 0 12px 28px -14px rgb(217 119 87 / 0.3);
+
+  --theme-glass: rgb(255 255 255 / 0.82);
+  --theme-glass-border: rgb(31 30 29 / 0.14);
+  --theme-mesh-a: rgb(217 119 87 / 0.16);
+  --theme-mesh-b: rgb(95 127 63 / 0.12);
+  --theme-mesh-c: rgb(181 138 60 / 0.1);
 
   --theme-ring: rgb(20 20 19 / 0.7);
   --theme-focus-offset: 2px;
@@ -57,21 +68,18 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Surfaces — MCP dark: tertiary / primary / secondary */
-  --theme-black: #141413; /* gray-950 / bg-tertiary */
-  --theme-ink: #262624; /* gray-800 / bg-secondary */
-  --theme-panel: #30302e; /* gray-750 / bg-primary */
-  --theme-panel-2: #262624; /* gray-800 nested */
+  --theme-black: #141413;
+  --theme-ink: #262624;
+  --theme-panel: #30302e;
+  --theme-panel-2: #262624;
 
-  /* Borders — Claude MCP: #DEDCD1 @ 15% / 30% */
   --theme-hairline: rgb(222 220 209 / 0.15);
   --theme-hairline-strong: rgb(222 220 209 / 0.3);
   --theme-border-width: 0.5px;
 
-  /* Text */
-  --theme-mute: #9c9a92; /* gray-450 tertiary */
-  --theme-dim: #c2c0b6; /* gray-350 secondary */
-  --theme-paper: #faf9f5; /* gray-050 primary */
+  --theme-mute: #9c9a92;
+  --theme-dim: #c2c0b6;
+  --theme-paper: #faf9f5;
 
   --theme-signal: #7ab948;
   --theme-accent: #d97757;
@@ -93,6 +101,13 @@
 
   --theme-shadow-card: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 12px rgb(0 0 0 / 0.18);
   --theme-shadow-elev: 0 10px 15px -3px rgb(0 0 0 / 0.25), 0 4px 6px -4px rgb(0 0 0 / 0.2);
+  --theme-shadow-glow: 0 0 0 1px rgb(217 119 87 / 0.35), 0 0 36px -10px rgb(217 119 87 / 0.4);
+
+  --theme-glass: rgb(48 48 46 / 0.78);
+  --theme-glass-border: rgb(222 220 209 / 0.16);
+  --theme-mesh-a: rgb(217 119 87 / 0.14);
+  --theme-mesh-b: rgb(122 185 72 / 0.08);
+  --theme-mesh-c: rgb(209 160 65 / 0.08);
 
   --theme-ring: rgb(250 249 245 / 0.7);
   --theme-focus-offset: 2px;
@@ -162,7 +177,6 @@
   --color-cta-fg: var(--theme-cta-fg);
   --color-cta-hover: var(--theme-cta-hover);
 
-  /* Claude MCP radii: xs4 sm6 md8 lg10 xl12 */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
@@ -260,5 +274,87 @@
 
   .shadow-elev {
     box-shadow: var(--theme-shadow-elev);
+  }
+
+  .shadow-glow {
+    box-shadow: var(--theme-shadow-glow);
+  }
+
+  .glass {
+    background: var(--theme-glass);
+    border: var(--theme-border-width) solid var(--theme-glass-border);
+    backdrop-filter: blur(12px) saturate(1.1);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  }
+
+  .mesh-bg {
+    background:
+      radial-gradient(ellipse 70% 55% at 12% 10%, var(--theme-mesh-a), transparent 55%),
+      radial-gradient(ellipse 55% 45% at 88% 18%, var(--theme-mesh-b), transparent 50%),
+      radial-gradient(ellipse 60% 50% at 70% 90%, var(--theme-mesh-c), transparent 55%),
+      var(--color-black);
+  }
+
+  .panel-depth {
+    background: var(--color-panel);
+    border: var(--theme-border-width) solid var(--color-hairline);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--theme-shadow-card);
+  }
+
+  .stage-rail {
+    position: relative;
+  }
+
+  .stage-rail::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--color-accent), var(--color-signal), transparent);
+    opacity: 0.85;
+  }
+
+  .ambient-float {
+    will-change: transform;
+  }
+
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.72;
+    }
+  }
+
+  .pulse-soft {
+    animation: pulse-soft 2.4s ease-in-out infinite;
+  }
+
+  .glow-accent {
+    box-shadow: var(--theme-shadow-glow);
+  }
+
+  @keyframes marquee-x {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  .marquee-track {
+    width: max-content;
+    animation: marquee-x 36s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-track {
+      animation: none !important;
+    }
   }
 }

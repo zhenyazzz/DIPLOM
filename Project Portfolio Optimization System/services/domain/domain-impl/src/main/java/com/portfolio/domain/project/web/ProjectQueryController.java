@@ -29,9 +29,23 @@ public class ProjectQueryController implements ProjectQueryApi {
             String goalCode,
             Boolean excludeArchived,
             String sort,
-            String direction) {
+            String direction,
+            String q,
+            Integer page,
+            Integer size) {
         return projects.list(query(
-                status, statuses, departmentCode, minBudget, maxBudget, goalCode, excludeArchived, sort, direction));
+                status,
+                statuses,
+                departmentCode,
+                minBudget,
+                maxBudget,
+                goalCode,
+                excludeArchived,
+                sort,
+                direction,
+                q,
+                page,
+                size));
     }
 
     @Override
@@ -43,9 +57,10 @@ public class ProjectQueryController implements ProjectQueryApi {
             BigDecimal minBudget,
             BigDecimal maxBudget,
             String goalCode,
-            Boolean excludeArchived) {
+            Boolean excludeArchived,
+            String q) {
         return projects.stats(query(
-                status, statuses, departmentCode, minBudget, maxBudget, goalCode, excludeArchived, null, null));
+                status, statuses, departmentCode, minBudget, maxBudget, goalCode, excludeArchived, null, null, q, null, null));
     }
 
     @Override
@@ -63,7 +78,10 @@ public class ProjectQueryController implements ProjectQueryApi {
             String goalCode,
             Boolean excludeArchived,
             String sort,
-            String direction) {
+            String direction,
+            String q,
+            Integer page,
+            Integer size) {
         return new ProjectListQuery(
                 status,
                 statuses,
@@ -73,6 +91,9 @@ public class ProjectQueryController implements ProjectQueryApi {
                 goalCode,
                 excludeArchived,
                 sort,
-                direction);
+                direction,
+                q,
+                page,
+                size);
     }
 }

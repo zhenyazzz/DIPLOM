@@ -28,6 +28,7 @@ import com.portfolio.domain.scoring.support.ScoreMappings;
 import com.portfolio.common.security.trace.ScenarioLog;
 import com.portfolio.domain.scoring.support.ScoringExceptions;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -97,6 +98,7 @@ public class ScoreCalculationServiceImpl implements ScoreCalculationService {
                     "No project has a submitted or accepted value for every required criterion");
         }
         complete.sort(Comparator.naturalOrder());
+        lines = linesUsed(lines, complete, byProject);
 
         ScenarioLog.step(log, "score-calculation", "calc-request", "model=" + model.getId() + " projects=" + complete.size());
         SawResponse response = score(buildRequest(lines, complete, byProject));
@@ -151,7 +153,8 @@ public class ScoreCalculationServiceImpl implements ScoreCalculationService {
             if (!"MAX".equals(direction) && !"MIN".equals(direction)) {
                 throw ScoringExceptions.badRequest("INCONSISTENT_MODEL", "Criterion direction must be MAX or MIN");
             }
-            lines.add(new WeightLine(criterion.getId(), criterion.getCode(), direction, weight.getWeight()));
+            lines.add(new WeightLine(
+                    criterion.getId(), criterion.getCode(), direction, weight.getWeight(), criterion.isMandatory()));
         }
         return lines;
     }
@@ -210,7 +213,86 @@ public class ScoreCalculationServiceImpl implements ScoreCalculationService {
 
 
     private static boolean isComplete(List<WeightLine> lines, Map<UUID, AssessmentEntity> values) {
-        return lines.stream().allMatch(line -> values.containsKey(line.criterionId()));
+        boolean mandatorySeen = false;
+        for (WeightLine line : lines) {
+            if (!line.mandatory()) {
+                continue;
+            }
+            mandatorySeen = true;
+            if (!hasValue(values, line.criterionId())) {
+                return false;
+            }
+        }
+        if (mandatorySeen) {
+            return true;
+        }
+        for (WeightLine line : lines) {
+            if (hasValue(values, line.criterionId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasValue(Map<UUID, AssessmentEntity> values, UUID criterionId) {
+        AssessmentEntity assessment = values.get(criterionId);
+        return assessment != null && assessment.getRawValue() != null;
+    }
+
+    private static List<WeightLine> linesUsed(
+            List<WeightLine> lines,
+            List<UUID> complete,
+            Map<UUID, Map<UUID, AssessmentEntity>> byProject) {
+        List<WeightLine> present = new ArrayList<>();
+        for (WeightLine line : lines) {
+            boolean covered = true;
+            for (UUID projectId : complete) {
+                Map<UUID, AssessmentEntity> values = byProject.getOrDefault(projectId, Map.of());
+                if (!hasValue(values, line.criterionId())) {
+                    covered = false;
+                    break;
+                }
+            }
+            if (covered) {
+                present.add(line);
+            }
+        }
+        if (present.isEmpty()) {
+            throw ScoringExceptions.badRequest(
+                    "ASSESSMENT_INCOMPLETE",
+                    "No project has a submitted or accepted value for every required criterion");
+        }
+        return scaleWeights(present);
+    }
+
+    private static List<WeightLine> scaleWeights(List<WeightLine> lines) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (WeightLine line : lines) {
+            sum = sum.add(line.weight());
+        }
+        if (sum.subtract(BigDecimal.ONE).abs().compareTo(WEIGHT_TOLERANCE) <= 0) {
+            return lines;
+        }
+        if (sum.signum() <= 0) {
+            throw ScoringExceptions.badRequest("WEIGHTS_NOT_NORMALIZED", "Criterion weights must sum to 1");
+        }
+        List<WeightLine> scaled = new ArrayList<>();
+        BigDecimal allocated = BigDecimal.ZERO;
+        for (int index = 0; index < lines.size(); index++) {
+            WeightLine line = lines.get(index);
+            BigDecimal weight;
+            if (index == lines.size() - 1) {
+                weight = BigDecimal.ONE.subtract(allocated);
+            } else {
+                weight = line.weight().divide(sum, 8, RoundingMode.HALF_UP);
+                allocated = allocated.add(weight);
+            }
+            if (weight.signum() < 0) {
+                throw ScoringExceptions.badRequest("WEIGHTS_NOT_NORMALIZED", "Criterion weights must sum to 1");
+            }
+            scaled.add(new WeightLine(line.criterionId(), line.code(), line.direction(), weight, line.mandatory()));
+        }
+        return scaled;
     }
 
     static AssessmentEntity prefer(List<AssessmentEntity> rows) {
@@ -341,5 +423,6 @@ public class ScoreCalculationServiceImpl implements ScoreCalculationService {
         }
     }
 
-    private record WeightLine(UUID criterionId, String code, String direction, BigDecimal weight) {}
+    private record WeightLine(
+            UUID criterionId, String code, String direction, BigDecimal weight, boolean mandatory) {}
 }

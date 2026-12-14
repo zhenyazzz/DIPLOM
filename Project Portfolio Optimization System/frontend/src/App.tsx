@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { RequireAuth } from "./auth/RequireAuth";
@@ -32,6 +32,9 @@ const ScenarioPage = lazy(() =>
 const PortfoliosPage = lazy(() =>
   import("./pages/PortfoliosPage").then((m) => ({ default: m.PortfoliosPage })),
 );
+const ReportsPage = lazy(() =>
+  import("./pages/ReportsPage").then((m) => ({ default: m.ReportsPage })),
+);
 const NotificationsPage = lazy(() =>
   import("./pages/NotificationsPage").then((m) => ({ default: m.NotificationsPage })),
 );
@@ -50,10 +53,10 @@ function Boot() {
   );
 }
 
-function AdminOnly() {
+function AdminOnly({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   if (user?.role !== "ADMIN") return <Navigate to="/projects" replace />;
-  return <AdminPage />;
+  return <>{children}</>;
 }
 
 export default function App() {
@@ -75,8 +78,17 @@ export default function App() {
                     <Route path="/scoring" element={<ScoringPage />} />
                     <Route path="/scenario" element={<ScenarioPage />} />
                     <Route path="/portfolios" element={<PortfoliosPage />} />
+                    <Route path="/reports" element={<ReportsPage />} />
                     <Route path="/notifications" element={<NotificationsPage />} />
-                    <Route path="/admin" element={<AdminOnly />} />
+                    <Route
+                      path="/admin"
+                      element={
+                        <AdminOnly>
+                          <AdminPage />
+                        </AdminOnly>
+                      }
+                    />
+                    <Route path="/references" element={<Navigate to="/admin" replace />} />
                     <Route path="/profile" element={<ProfilePage />} />
                   </Route>
                 </Route>

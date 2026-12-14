@@ -107,6 +107,16 @@ public class AdminUserService {
         return userMapper.toResponse(user);
     }
 
+    @Transactional
+    public void deleteUser(UUID userId) {
+        UserEntity user = requireUser(userId);
+        if (isActiveAdmin(user)) {
+            ensureNotLastActiveAdmin();
+        }
+        revokeAllSessions(userId);
+        userRepository.delete(user);
+    }
+
     private void applyRoleChange(UserEntity user, UserRole newRole) {
         if (isActiveAdmin(user) && newRole != UserRole.ADMIN) {
             ensureNotLastActiveAdmin();

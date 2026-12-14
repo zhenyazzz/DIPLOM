@@ -1,4 +1,8 @@
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration
+      - org.springframework.boot.kafka.autoconfigure.metrics.KafkaMetricsAutoConfiguration
   jpa:
     hibernate:
       ddl-auto: validate
@@ -19,6 +23,13 @@ spring:
   kafka:
     listener:
       missing-topics-fatal: false
+    producer:
+      properties:
+        max.block.ms: 1000
+
+domain:
+  grpc:
+    port: 0
 
 portfolio:
   security:

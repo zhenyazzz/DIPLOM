@@ -87,6 +87,23 @@ paths:
       responses:
         '200':
           description: Updated user
+    delete:
+      operationId: deleteUser
+      summary: Admin hard-delete user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: User deleted
+        '404':
+          description: User not found
+        '409':
+          description: Last active admin cannot be deleted
   /api/v1/admin/users/{userId}/role:
     put:
       operationId: changeRole

@@ -77,8 +77,10 @@ export function NotificationsPage() {
         className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6"
       >
         <div>
-          <p className="meta mb-3">События</p>
-          <h1 className="font-display text-4xl text-paper sm:text-5xl">Уведомления</h1>
+          <p className="meta mb-3 text-accent">События</p>
+          <h1 className="font-display text-4xl tracking-[-0.04em] text-paper sm:text-5xl">
+            Уведомления
+          </h1>
           <p className="mt-2 text-[15px] text-mute">
             {unread > 0 ? `${unread} непрочитанных` : "Все прочитаны"} · {items.length} всего · по{" "}
             {NOTIFICATIONS_PAGE_SIZE} на странице
@@ -103,7 +105,7 @@ export function NotificationsPage() {
           <motion.li
             key={item.id}
             variants={listItem}
-            className={`rounded-lg border border-hairline bg-panel p-4 ${isUnread(item) ? "" : "opacity-70"}`}
+            className={`rounded-xl border border-hairline bg-panel p-4 shadow-card ${isUnread(item) ? "border-l-2 border-l-accent" : "opacity-70"}`}
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -129,7 +131,7 @@ export function NotificationsPage() {
           </motion.li>
         ))}
         {items.length === 0 && !error && (
-          <li className="rounded-lg border border-hairline bg-panel px-4 py-10 text-center text-[14px] text-mute">
+          <li className="rounded-xl border border-hairline bg-panel px-4 py-10 text-center text-[14px] text-mute shadow-card">
             Уведомлений пока нет. Они появятся после импорта или смены статуса инициативы.
           </li>
         )}

@@ -6,7 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Input";
 import { currentUser } from "../data/profile";
-import { api, initialsOf, roleLabel, type User, type UserRole } from "../lib/api";
+import { api, initialsOf, roleLabel, roleTitle, type User, type UserRole } from "../lib/api";
 import { cn } from "../lib/cn";
 import { AvatarChooser } from "../components/profile/AvatarChooser";
 import { useAvatar, useAvatarChoice } from "../lib/avatar";
@@ -25,13 +25,6 @@ const toneDot: Record<(typeof currentUser.activity)[number]["tone"], string> = {
   signal: "bg-signal",
   amber: "bg-amber",
   mute: "bg-mute",
-};
-
-const ROLE_TITLE: Record<UserRole, string> = {
-  INITIATOR: "Инициатор проектов",
-  EXPERT_ANALYST: "Эксперт · оценка портфеля",
-  DECISION_MAKER: "ЛПР · утверждение портфеля",
-  ADMIN: "Администратор системы",
 };
 
 const ROLE_ACCESS: Record<UserRole, string[]> = {
@@ -116,7 +109,7 @@ export function ProfilePage() {
     <motion.div className="space-y-5" variants={staggerContainer} initial="hidden" animate="show">
       <motion.section
         variants={fadeUp}
-        className="relative overflow-hidden rounded-xl border border-hairline bg-panel"
+        className="relative overflow-hidden rounded-xl border border-hairline bg-panel shadow-elev"
       >
         <div
           aria-hidden
@@ -133,7 +126,7 @@ export function ProfilePage() {
 
         <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:gap-10">
           <div className="min-w-0">
-            <p className="meta mb-4">Профиль</p>
+            <p className="meta mb-4 text-accent">Профиль</p>
 
             <div className="flex flex-wrap items-start gap-5">
               <div className="relative shrink-0">
@@ -173,7 +166,7 @@ export function ProfilePage() {
                 <h1 className="font-display text-[clamp(2rem,4vw,2.75rem)] leading-[1.05] text-paper">
                   {user.displayName}
                 </h1>
-                <p className="mt-2 text-[15px] text-mute">{ROLE_TITLE[user.role]}</p>
+                <p className="mt-2 text-[15px] text-mute">{roleTitle(user.role)}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-accent-soft px-3 py-1 text-[12px] font-medium text-accent">
                     <Shield size={12} />
@@ -292,7 +285,7 @@ export function ProfilePage() {
         variants={staggerFast}
         initial="hidden"
         animate="show"
-        className="grid grid-cols-2 overflow-hidden rounded-lg border border-hairline bg-panel sm:grid-cols-4"
+        className="grid grid-cols-2 overflow-hidden rounded-xl border border-hairline bg-panel shadow-card sm:grid-cols-4"
       >
         {currentUser.stats.map((stat) => (
           <motion.div

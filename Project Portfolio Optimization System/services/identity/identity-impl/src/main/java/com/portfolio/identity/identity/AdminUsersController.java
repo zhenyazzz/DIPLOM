@@ -50,4 +50,10 @@ public class AdminUsersController implements AdminUsersApi {
     public ResponseEntity<UserResponse> setBlocked(UUID userId, SetBlockedRequest request) {
         return ResponseEntity.ok(adminUserService.setBlocked(userId, request));
     }
+
+    @Override
+    public ResponseEntity<Void> deleteUser(UUID userId) {
+        adminUserService.deleteUser(userId);
+        return ResponseEntity.noContent().build();
+    }
 }

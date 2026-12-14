@@ -127,16 +127,62 @@ export async function graphql<T>(
   return body.data as T;
 }
 
+export type AuditOutcome = "SUCCESS" | "DENIED" | "FAILED";
+
+export type AuditEntry = {
+  id: string;
+  occurredAt: string;
+  actorId: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  requestId: string | null;
+  outcome: AuditOutcome;
+  payload: Record<string, unknown>;
+};
+
+export type AuditQuery = {
+  actor?: string;
+  entityType?: string;
+  entityId?: string;
+  from?: string;
+  to?: string;
+};
+
+export function listAudit(query: AuditQuery = {}): Promise<AuditEntry[]> {
+  const params = new URLSearchParams();
+  if (query.actor) params.set("actor", query.actor);
+  if (query.entityType) params.set("entityType", query.entityType);
+  if (query.entityId) params.set("entityId", query.entityId);
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  const search = params.toString();
+  return api<AuditEntry[]>(search ? `/api/v1/audit?${search}` : "/api/v1/audit");
+}
+
 export function roleLabel(role: UserRole): string {
   switch (role) {
     case "INITIATOR":
       return "Инициатор";
     case "EXPERT_ANALYST":
-      return "Эксперт";
+      return "Эксперт-аналитик";
     case "DECISION_MAKER":
       return "ЛПР";
     case "ADMIN":
-      return "Админ";
+      return "Администратор";
+  }
+}
+
+export function roleTitle(role: UserRole): string {
+  switch (role) {
+    case "INITIATOR":
+      return "Инициатор проектов";
+    case "EXPERT_ANALYST":
+      return "Эксперт · оценка портфеля";
+    case "DECISION_MAKER":
+      return "ЛПР · утверждение портфеля";
+    case "ADMIN":
+      return "Администратор системы";
   }
 }
 

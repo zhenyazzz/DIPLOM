@@ -1,21 +1,15 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
 import { useAuth } from "../auth/AuthContext";
+import { AmbientField } from "../components/ambient/AmbientField";
 import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Input";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
-import { PortfolioScene } from "../components/viz/PortfolioScene";
-import { backdropNodes, type SimNode } from "../data/portfolio";
 import { humanError } from "../lib/errors";
-import {
-  easeOutExpo,
-  fadeUp,
-  scaleIn,
-  staggerContainer,
-} from "../lib/motion";
+import { easeOutExpo, fadeUp, scaleIn, staggerContainer } from "../lib/motion";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -24,16 +18,6 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("admin@portfolio.local");
   const [password, setPassword] = useState("Admin123!");
-
-  const nodes = useMemo<SimNode[]>(
-    () =>
-      backdropNodes(18).map((p) => ({
-        ...p,
-        selected: p.score > 0.7,
-        evaluated: true,
-      })),
-    [],
-  );
 
   if (!loading && user) {
     return <Navigate to="/projects" replace />;
@@ -55,77 +39,54 @@ export function LoginPage() {
 
   return (
     <div className="relative min-h-svh overflow-hidden bg-black text-paper">
-      <motion.div
-        className="absolute inset-0 opacity-80"
-        initial={{ opacity: 0, scale: 1.04 }}
-        animate={{ opacity: 0.8, scale: 1 }}
-        transition={{ duration: 1.1, ease: easeOutExpo }}
-      >
-        <PortfolioScene
-          nodes={nodes}
-          stage="normalize"
-          selectedId={null}
-          onSelect={() => undefined}
-          lite
-          className="h-full min-h-svh w-full"
-        />
-      </motion.div>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black via-black/88 to-black/35" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/40" />
+      <AmbientField dense className="opacity-90" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/45" />
 
-      <motion.div
-        className="absolute top-5 right-5 z-20"
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35, duration: 0.45, ease: easeOutExpo }}
-      >
-        <ThemeToggle />
-      </motion.div>
+      <header className="relative z-20 mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5 lg:px-8">
+        <Link to="/" className="flex items-center gap-3">
+          <span className="grid size-8 place-items-center rounded-md bg-accent text-[13px] font-semibold text-accent-ink">
+            P
+          </span>
+          <span className="font-display text-[18px] text-paper">PORTFEL</span>
+        </Link>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <Button variant="line" className="h-10 px-4" onClick={() => navigate("/register")}>
+            Регистрация
+          </Button>
+        </div>
+      </header>
 
-      <div className="relative z-10 mx-auto grid min-h-svh max-w-[1200px] items-center gap-12 px-5 py-16 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
-        <motion.div variants={staggerContainer} initial="hidden" animate="show">
-          <motion.div variants={fadeUp} className="mb-8 flex items-center gap-3">
-            <motion.span
-              aria-hidden
-              className="inline-block size-2.5 rotate-45 rounded-[1px] bg-accent"
-              animate={{ rotate: [45, 135, 45] }}
-              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-            />
-            <span className="text-[13px] font-medium text-accent">PORTFEL</span>
-            <motion.span
-              className="h-px max-w-20 flex-1 origin-left bg-hairline-strong"
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ delay: 0.25, duration: 0.6, ease: easeOutExpo }}
-            />
-            <span className="text-[12px] text-mute">Оценка · бюджет · портфель</span>
+      <div className="relative z-10 mx-auto flex min-h-[calc(100svh-4rem)] max-w-[1120px] items-center justify-center px-5 py-10 lg:px-8">
+        <div className="grid w-full max-w-[920px] items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+          <motion.div variants={staggerContainer} initial="hidden" animate="show" className="hidden lg:block">
+            <motion.p variants={fadeUp} className="meta text-accent">
+              Доступ
+            </motion.p>
+            <motion.h1
+              variants={fadeUp}
+              className="mt-3 font-display text-[clamp(2.6rem,4vw,3.6rem)] leading-[1.02] text-paper"
+            >
+              Вход в систему
+            </motion.h1>
+            <motion.p variants={fadeUp} className="mt-5 max-w-sm text-[16px] leading-relaxed text-dim">
+              Реестр, финансы, оценка и оптимизация — в одном контуре.
+            </motion.p>
           </motion.div>
-          <motion.h1
-            variants={fadeUp}
-            className="font-display max-w-[14ch] text-[clamp(2.8rem,6.5vw,5rem)] leading-[1.02] text-paper"
+
+          <motion.form
+            onSubmit={onSubmit}
+            variants={scaleIn}
+            initial="hidden"
+            animate="show"
+            transition={{ duration: 0.45, ease: easeOutExpo }}
+            className="surface shadow-elev relative w-full rounded-xl bg-panel/95 p-7 backdrop-blur-md sm:p-8"
           >
-            Система оптимизации портфеля
-          </motion.h1>
-          <motion.p variants={fadeUp} className="mt-6 max-w-md text-[16px] leading-relaxed text-dim">
-            Реестр инициатив, импорт финансов, оптимизация и уведомления – в одном контуре.
-          </motion.p>
-        </motion.div>
+            <p className="meta text-accent">Учётная запись</p>
+            <h2 className="mt-2 font-display text-[1.85rem] text-paper">Войти</h2>
+            <p className="mt-2 text-[14px] text-mute">Email и пароль.</p>
 
-        <motion.form
-          onSubmit={onSubmit}
-          variants={scaleIn}
-          initial="hidden"
-          animate="show"
-          className="surface shadow-card w-full max-w-md justify-self-end bg-panel/95 p-7 backdrop-blur-md sm:p-8"
-        >
-          <p className="text-[12px] font-medium text-mute">Учётная запись</p>
-          <h2 className="mt-2 font-display text-[1.75rem] text-paper">Вход</h2>
-          <p className="mt-2 text-[14px] text-mute">
-            Войдите с почтой и паролем, которые выдал администратор.
-          </p>
-
-          <motion.div className="mt-6 grid gap-4" variants={staggerContainer} initial="hidden" animate="show">
-            <motion.div variants={fadeUp}>
+            <div className="mt-6 grid gap-4">
               <Field label="Email" htmlFor="email">
                 <Input
                   id="email"
@@ -135,8 +96,6 @@ export function LoginPage() {
                   required
                 />
               </Field>
-            </motion.div>
-            <motion.div variants={fadeUp}>
               <Field label="Пароль" htmlFor="password">
                 <Input
                   id="password"
@@ -146,31 +105,32 @@ export function LoginPage() {
                   required
                 />
               </Field>
-            </motion.div>
-          </motion.div>
+            </div>
 
-          {error && <p className="mt-3 text-[13px] text-reject">{error}</p>}
+            {error && <p className="mt-3 text-[13px] text-reject">{error}</p>}
 
-          <Button type="submit" className="mt-6 w-full" disabled={busy} data-cursor-label="Войти">
-            {busy ? (
-              <>
-                <LoaderCircle className="animate-spin" size={14} />
-                Вход…
-              </>
-            ) : (
-              <>
-                Продолжить
-                <ArrowUpRight size={14} />
-              </>
-            )}
-          </Button>
-          <p className="mt-5 text-center text-[13px] text-mute">
-            Нет аккаунта?{" "}
-            <Link to="/register" className="text-paper underline-offset-2 hover:text-accent hover:underline">
-              Регистрация
-            </Link>
-          </p>
-        </motion.form>
+            <Button type="submit" className="mt-6 w-full" disabled={busy} data-cursor-label="Войти">
+              {busy ? (
+                <>
+                  <LoaderCircle className="animate-spin" size={14} />
+                  Вход…
+                </>
+              ) : (
+                <>
+                  Продолжить
+                  <ArrowUpRight size={14} />
+                </>
+              )}
+            </Button>
+
+            <p className="mt-5 text-center text-[13px] text-mute">
+              Нет аккаунта?{" "}
+              <Link to="/register" className="text-accent hover:underline">
+                Регистрация
+              </Link>
+            </p>
+          </motion.form>
+        </div>
       </div>
     </div>
   );

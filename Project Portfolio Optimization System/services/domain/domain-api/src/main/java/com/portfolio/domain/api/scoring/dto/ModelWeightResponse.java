@@ -8,6 +8,7 @@ public record ModelWeightResponse(
         String criterionCode,
         String criterionName,
         String direction,
+        boolean mandatory,
         BigDecimal weight,
         int sortOrder,
         BigDecimal fixedMin,

@@ -5,6 +5,7 @@ import com.portfolio.domain.api.project.ProjectCommandApi;
 import com.portfolio.domain.api.project.dto.ProjectCardResponse;
 import com.portfolio.domain.api.project.dto.RegisterProjectRequest;
 import com.portfolio.domain.api.project.dto.StatusReasonRequest;
+import com.portfolio.domain.api.project.dto.UpdateProjectRequest;
 import com.portfolio.domain.error.DomainException;
 import com.portfolio.domain.project.service.ProjectLifecycleService;
 import com.portfolio.domain.project.service.ProjectQueryService;
@@ -33,14 +34,32 @@ public class ProjectCommandController implements ProjectCommandApi {
                 request.departmentId(),
                 ownerId,
                 request.requestedBudget(),
-                request.goals());
+                request.goals(),
+                request.businessCase(),
+                request.plannedStart(),
+                request.plannedFinish(),
+                request.riskCategory(),
+                request.currency());
         return lifecycle.register(owned);
     }
 
     @Override
     @PreAuthorize("hasAnyRole('INITIATOR','ADMIN')")
+    public ProjectCardResponse update(UUID id, UpdateProjectRequest request) {
+        ensureOwnerOrAdmin(id, "Only the initiative owner or ADMIN may update the project card");
+        return lifecycle.update(id, request);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    public ProjectCardResponse delete(UUID id) {
+        return lifecycle.archive(id);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('INITIATOR','ADMIN')")
     public ProjectCardResponse submit(UUID id) {
-        ensureOwnerOrAdmin(id);
+        ensureOwnerOrAdmin(id, "Only the initiative owner or ADMIN may submit");
         return lifecycle.submit(id);
     }
 
@@ -86,15 +105,14 @@ public class ProjectCommandController implements ProjectCommandApi {
         return lifecycle.unarchive(id);
     }
 
-    private void ensureOwnerOrAdmin(UUID id) {
+    private void ensureOwnerOrAdmin(UUID id, String message) {
         if (security.hasRole("ADMIN")) {
             return;
         }
         ProjectCardResponse card = queries.get(id);
         UUID actor = security.requireUserId();
         if (card.ownerId() == null || !card.ownerId().equals(actor)) {
-            throw new DomainException(
-                    HttpStatus.FORBIDDEN, "FORBIDDEN", "Only the initiative owner or ADMIN may submit");
+            throw new DomainException(HttpStatus.FORBIDDEN, "FORBIDDEN", message);
         }
     }
 
